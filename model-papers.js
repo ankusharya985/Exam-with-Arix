@@ -40,7 +40,7 @@ paperFilters?.addEventListener("click",event=>{
 document.addEventListener("arix-stream-changed",event=>setPaperStream(event.detail.stream));
 const modelParams=new URLSearchParams(location.search);
 const modelStream=modelParams.get("stream")||"";
-if(modelStream){
+if(modelStream && document.getElementById("modelTitle")){
  setPaperStream(modelStream);
  document.getElementById("modelTitle").textContent=modelStream+" Model Papers 2027";
  const back=document.getElementById("backStream");

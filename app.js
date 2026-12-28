@@ -121,7 +121,7 @@ async function loadTests() {
   const grid = $("testGrid");
   showMessage("testCount", "Loading tests…");
   try {
-    const snapshot = await getDocs(query(collection(db, "tests"), where("published", "==", true), limit(100)));
+    const snapshot = await getDocs(query(collection(db, "tests"), where("published", "==", true), limit(500)));
     tests = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
     renderTests();
   } catch (error) {

@@ -14,6 +14,7 @@ import { artsBatch3 } from "./arts-batch-3.js?v=1";
 import { vocational70Bank } from "./vocational-70-batch.js?v=1";
 import { physicsChapter1Bank } from "./physics-chapter-1-bank.js?v=1";
 import { biologyChapter1Bank } from "./biology-chapter-1-bank.js?v=2";
+import { chemistryChapter1Bank } from "./chemistry-chapter-1-bank.js?v=1";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",
@@ -57,7 +58,7 @@ $("logout").onclick = () => signOut(auth);
 onAuthStateChanged(auth, async user => {
   if (!user) { $("loginPanel").classList.remove("hidden"); $("dashboard").classList.add("hidden"); return; }
   if (user.uid !== ADMIN_UID) { $("loginStatus").textContent = "This account is not authorized as admin."; signOut(auth); return; }
-  $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); await loadAdminTests(); await importPhysicsChapter1(); await importBiologyChapter1(); await refreshScienceImportPanel(); if(!$("bsebImportPanel")?.classList.contains("hidden")) $("completeScience70")?.click(); await importVocational70(); await importCommerce70(); await importArtsBatch1();
+  $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); await loadAdminTests(); await importPhysicsChapter1(); await importBiologyChapter1(); await importChemistryChapter1(); await refreshScienceImportPanel(); if(!$("bsebImportPanel")?.classList.contains("hidden")) $("completeScience70")?.click(); await importVocational70(); await importCommerce70(); await importArtsBatch1();
 });
 $("createTest").onclick = async () => {
   const title = $("title").value.trim();
@@ -594,6 +595,45 @@ async function importVocational70(){
  }catch(e){status.textContent="Vocational import stopped: "+e.message;await loadAdminTests();}
 }
 
+
+
+async function importChemistryChapter1(){
+ const status=$("chemistryChapter1Status");
+ if(status)status.textContent="Checking Chemistry Chapter 1 bank…";
+ const subject="Chemistry";
+ const title="Chapter 1 — Solutions | Complete MCQ Practice";
+ try{
+  const found=await getDocs(query(collection(db,"tests"),where("title","==",title)));
+  let testRef,testId;
+  if(found.empty){
+   testRef=await addDoc(collection(db,"tests"),{
+    title,subject,duration:Math.max(45,Math.ceil(chemistryChapter1Bank.length*0.8)),
+    description:"Class 12 Chemistry Chapter 1: Solutions. 150 bilingual original practice MCQs with clear, detailed Hinglish explanations, formulas, units, numericals and conceptual traps.",
+    published:false,totalQuestions:0,sourceNote:"Original BSEB-oriented practice questions based on Class 12 Solutions concepts; not an official BSEB question paper.",
+    chapter:"1",chapterName:"Solutions",createdAt:serverTimestamp()
+   });
+   testId=testRef.id;
+  }else{testRef=found.docs[0].ref;testId=found.docs[0].id;}
+  const snap=await getDocs(collection(db,"tests",testId,"questions"));
+  const clean=q=>String(q||"").trim().replace(/\\s+/g," ").toLowerCase();
+  const seen=new Set(snap.docs.map(d=>clean(d.data().question)));
+  let order=snap.size,added=0;
+  for(const [en,hi,A,B,C,D,correct,explanation] of chemistryChapter1Bank){
+   const question=en+"\\n"+hi,key=clean(question);
+   if(seen.has(key))continue;
+   const q=await addDoc(collection(db,"tests",testId,"questions"),{question,options:{A,B,C,D},order:++order});
+   await setDoc(doc(db,"tests",testId,"answerKeys",q.id),{correct,explanation});
+   seen.add(key);added++;
+  }
+  await setDoc(doc(db,"tests",testId),{
+   subject,title,published:true,totalQuestions:order,
+   duration:Math.max(45,Math.ceil(order*0.8)),
+   description:"Chapter 1 Solutions: bilingual original MCQs with detailed, easy Hinglish explanations, formulas, units and numericals."
+  },{merge:true});
+  if(status)status.textContent="Published in Science → Chemistry: "+order+" questions total ("+added+" newly added).";
+  await loadAdminTests();
+ }catch(e){console.error("Chemistry Chapter 1 import failed:",e);if(status)status.textContent="UPLOAD FAILED: "+(e.code||"")+" "+e.message;}
+}
 
 async function importBiologyChapter1(){
  const status=$("biologyChapter1Status");

@@ -81,6 +81,10 @@ onAuthStateChanged(auth, signedInUser => {
   else $("myResults").innerHTML = '<p class="muted">Sign in to view your results.</p>';
 });
 
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+}[char]));
+
 const STREAM_SUBJECTS = {
  Science:["Physics","Chemistry","Biology","Mathematics","Agriculture"],
  Commerce:["Accountancy","Business Studies","Entrepreneurship","Economics","Mathematics"],
@@ -117,9 +121,7 @@ $("subjectFilters").addEventListener("click",event=>{
  renderTests();
 });
 
-const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
-  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-}[char]));
+
 
 async function loadTests() {
   const grid = $("testGrid");

@@ -9,9 +9,9 @@ if(!data){location.replace("./");}
 else{
  document.title=stream+" — Exam with Arix";
  document.getElementById("streamTitle").textContent=stream+" Stream";
- document.getElementById("streamSubtitle").textContent=data.description;
- document.getElementById("subjectCount").textContent=data.subjects.length+" subjects";
- document.getElementById("streamSubjects").innerHTML=data.subjects.map((name,i)=>'<a class="browse-card" href="'+(name==="English" ? "english.html?stream="+encodeURIComponent(stream) : "subject.html?stream="+encodeURIComponent(stream)+"&subject="+encodeURIComponent(name))+'"><span class="browse-number">'+String(i+1).padStart(2,"0")+'</span><strong>'+name+'</strong><span class="browse-card-arrow">Open subject →</span></a>').join("");
+ document.getElementById("streamSubtitle").textContent="Choose a subject to open its chapter-wise practice library and MCQ tests.";
+ document.getElementById("subjectCount").textContent=data.length+" subjects";
+ document.getElementById("streamSubjects").innerHTML=data.map((name,i)=>'<a class="browse-card" href="'+(name==="English" ? "english.html?stream="+encodeURIComponent(stream) : "subject.html?stream="+encodeURIComponent(stream)+"&subject="+encodeURIComponent(name))+'"><span class="browse-number">'+String(i+1).padStart(2,"0")+'</span><strong>'+name+'</strong><span class="browse-card-arrow">Open subject →</span></a>').join("");
  document.getElementById("modelLink").href="model.html?stream="+encodeURIComponent(stream);
 }
 const firebaseConfig={apiKey:"AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJJw9rooK-w",authDomain:"exam-with-arix.firebaseapp.com",projectId:"exam-with-arix",storageBucket:"exam-with-arix.firebasestorage.app",messagingSenderId:"359464092126",appId:"1:359464092126:web:cfae30166378ebd0159d4f"};

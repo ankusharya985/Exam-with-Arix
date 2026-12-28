@@ -12,6 +12,7 @@ import { artsBatch1 } from "./arts-batch-1.js?v=1";
 import { artsBatch2 } from "./arts-batch-2.js?v=1";
 import { artsBatch3 } from "./arts-batch-3.js?v=1";
 import { vocational70Bank } from "./vocational-70-batch.js?v=1";
+import { physicsChapter1Bank } from "./physics-chapter-1-bank.js?v=1";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",
@@ -55,7 +56,7 @@ $("logout").onclick = () => signOut(auth);
 onAuthStateChanged(auth, async user => {
   if (!user) { $("loginPanel").classList.remove("hidden"); $("dashboard").classList.add("hidden"); return; }
   if (user.uid !== ADMIN_UID) { $("loginStatus").textContent = "This account is not authorized as admin."; signOut(auth); return; }
-  $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); await loadAdminTests(); await refreshScienceImportPanel(); if(!$("bsebImportPanel")?.classList.contains("hidden")) $("completeScience70")?.click(); await importVocational70(); await importCommerce70(); await importArtsBatch1();
+  $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); await loadAdminTests(); await refreshScienceImportPanel(); if(!$("bsebImportPanel")?.classList.contains("hidden")) $("completeScience70")?.click(); await importVocational70(); await importCommerce70(); await importArtsBatch1(); await importPhysicsChapter1();
 });
 $("createTest").onclick = async () => {
   const title = $("title").value.trim();
@@ -485,6 +486,45 @@ async function importArtsBatch1(){
  }catch(e){status.textContent="Arts import stopped: "+e.message;await loadAdminTests();}
 }
 
+
+async function importPhysicsChapter1(){
+ const subject="Physics";
+ const title="Chapter 1 — Electric Charges and Fields | Complete MCQ Practice";
+ try{
+  const found=await getDocs(query(collection(db,"tests"),where("title","==",title)));
+  let testRef,testId;
+  if(found.empty){
+   testRef=await addDoc(collection(db,"tests"),{
+    title,subject,duration:Math.max(30,Math.ceil(physicsChapter1Bank.length*0.8)),
+    description:"Chapter-wise BSEB-oriented complete practice: concepts, laws, formulas, numericals and tricky MCQs. Original practice questions with detailed Hinglish explanations.",
+    published:false,totalQuestions:0,
+    sourceNote:"Original BSEB-oriented practice questions based on standard Class 12 Physics syllabus; not an official BSEB question paper.",
+    chapter:"1",chapterName:"Electric Charges and Fields",createdAt:serverTimestamp()
+   });
+   testId=testRef.id;
+  }else{
+   testRef=found.docs[0].ref;testId=found.docs[0].id;
+  }
+  const snap=await getDocs(collection(db,"tests",testId,"questions"));
+  const seen=new Set(snap.docs.map(d=>String(d.data().question||"").trim().replace(/\\s+/g," ").toLowerCase()));
+  let order=snap.size,added=0;
+  for(const [question,A,B,C,D,correct,explanation] of physicsChapter1Bank){
+   const key=String(question).trim().replace(/\\s+/g," ").toLowerCase();
+   if(seen.has(key))continue;
+   const q=await addDoc(collection(db,"tests",testId,"questions"),{
+    question,options:{A,B,C,D},order:++order
+   });
+   await setDoc(doc(db,"tests",testId,"answerKeys",q.id),{correct,explanation});
+   seen.add(key);added++;
+  }
+  await setDoc(doc(db,"tests",testId),{
+   subject,title,published:true,totalQuestions:order,
+   duration:Math.max(30,Math.ceil(order*0.8)),
+   description:"Chapter 1 complete practice bank: original BSEB-oriented MCQs with detailed Hinglish explanations. Updated as more topic-wise questions are added."
+  },{merge:true});
+  console.info("Physics Chapter 1 bank ready:",order,"questions; added",added);
+ }catch(e){console.error("Physics Chapter 1 import failed:",e);}
+}
 
 async function importVocational70(){
  const panel=$("vocationalImportPanel"),status=$("completeVocationalStatus");

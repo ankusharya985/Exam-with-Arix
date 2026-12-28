@@ -1,4 +1,4 @@
-export const bsebAgriculture70 = ["Which soil is best known for cotton cultivation?","कपास की खेती के लिए कौन-सी मिट्टी प्रसिद्ध है?","Black soil","Laterite soil","Mountain soil","Desert sand","A","Black soil retains moisture and is suitable for cotton.",
+export const bsebAgriculture70 = [["Which soil is best known for cotton cultivation?","कपास की खेती के लिए कौन-सी मिट्टी प्रसिद्ध है?","Black soil","Laterite soil","Mountain soil","Desert sand","A","Black soil retains moisture and is suitable for cotton.",
 ["Kharif crops are generally sown in which season?","खरीफ फसलें सामान्यतः किस ऋतु में बोई जाती हैं?","Rainy season","Winter","Late spring","Autumn only","A","Kharif crops are usually sown with the onset of monsoon."],
 ["Which is a Rabi crop?","इनमें से कौन रबी फसल है?","Wheat","Rice","Maize","Cotton","A","Wheat is commonly grown in the winter season."],
 ["Which crop is a major source of protein?","कौन-सी फसल प्रोटीन का प्रमुख स्रोत है?","Gram","Sugarcane","Potato","Jute","A","Pulses such as gram are rich in protein."],

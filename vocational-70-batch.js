@@ -59,7 +59,8 @@ export const vocational70Bank = {
 ["Which chart is best for showing parts of a whole?","Whole के हिस्से दिखाने के लिए कौन-सा chart उपयुक्त है?","Pie chart","Line chart","Scatter plot","Flowchart","A pie chart shows proportions of a whole."],
 ["Which file format is commonly used for spreadsheets?","Spreadsheet के लिए सामान्य file format कौन-सा है?",".xlsx",".mp3",".jpg",".html","XLSX is a common spreadsheet workbook format."],
 ["Which practice helps protect data during transmission?","Transmission के दौरान data की सुरक्षा में क्या मदद करता है?","Encryption","Defragmentation","Screen brightness","File renaming","Encryption makes data unreadable without the key."],
-["Which data structure stores items in parent-child relationships?","Parent-child संबंध में items रखने वाली data structure कौन-सी है?","Tree","Queue","Stack","Array only","A tree organises nodes in hierarchical relationships."]
+["Which data structure stores items in parent-child relationships?","Parent-child संबंध में items रखने वाली data structure कौन-सी है?","Tree","Queue","Stack","Array only","A tree organises nodes in hierarchical relationships."],
+["What is recursion in programming?","Programming में recursion क्या है?","A function calling itself","A loop that never ends","A database backup","A network address","Recursion solves a problem by calling the same function on smaller cases."]
 ]),
 "Multimedia & Web Technology": make([
 ["What does HTML stand for?","HTML का पूरा नाम क्या है?","HyperText Markup Language","HighText Machine Language","Hyperlink Transfer Main Logic","Home Tool Markup Language","HTML structures content on web pages."],

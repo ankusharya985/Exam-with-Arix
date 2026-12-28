@@ -1,17 +1,10 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f9fc"><title>English — Exam with Arix</title><link rel="stylesheet" href="style.css?v=20261229english"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f9fc"><title>English — Exam with Arix</title><link rel="stylesheet" href="style.css?v=20261229english2"></head>
 <body class="stream-page"><header class="topbar"><a class="brand" href="./"><span class="brand-mark">A</span><span>EXAM <b>WITH ARIX</b></span></a><nav class="top-actions"><a class="nav-link" id="streamBack" href="./">Back to dashboard</a></nav></header>
-<main class="browse-main"><div class="eyebrow">CLASS 12 · ENGLISH</div><h1>English Library</h1><p class="section-subtitle">Choose a section. Each section will have its own separate MCQ practice tests.</p>
-<section class="browse-section"><div class="section-heading"><div><div class="eyebrow">FOUR LEARNING SECTIONS</div><h2>Explore English</h2></div><span class="count-pill">4 sections</span></div><div class="browse-grid">
-<a class="browse-card" id="proseLink" href="#"><span class="browse-number">01 · LITERATURE</span><strong>Prose</strong><span class="browse-card-arrow">Stories, essays &amp; prose MCQs →</span></a>
-<a class="browse-card" id="poetryLink" href="#"><span class="browse-number">02 · LITERATURE</span><strong>Poetry</strong><span class="browse-card-arrow">Poems, poets &amp; poetry MCQs →</span></a>
-<a class="browse-card" id="grammarLink" href="english-grammar.html"><span class="browse-number">03 · LANGUAGE</span><strong>Grammar</strong><span class="browse-card-arrow">All grammar topics &amp; practice MCQs →</span></a>
-<a class="browse-card" href="english-chapters.html"><span class="browse-number">04 · QUICK REFERENCE</span><strong>Chapters &amp; Writers</strong><span class="browse-card-arrow">Chapter names, authors &amp; poets →</span></a>
-</div></section><p class="browse-footer">MCQs will be organised separately inside each section. Built by <b>Ankush Arya</b>.</p></main>
-<script>
-const stream=new URLSearchParams(location.search).get("stream")||"Science";
-document.getElementById("streamBack").href="stream.html?stream="+encodeURIComponent(stream);
-for(const [id,category] of [["proseLink","Prose"],["poetryLink","Poetry"],["grammarLink","Grammar"]]){
- document.getElementById(id).href="subject.html?stream="+encodeURIComponent(stream)+"&subject=English&category="+category;
-}
-</script><script src="sound.js?v=1"></script></body></html>
+<main class="browse-main"><div class="eyebrow">CLASS 12 · ENGLISH</div><h1>English Library</h1><p class="section-subtitle">Choose one of the three sections. Chapter names and writers are kept inside Prose and Poetry.</p>
+<section class="browse-section"><div class="section-heading"><div><div class="eyebrow">THREE SECTIONS</div><h2>Explore English</h2></div><span class="count-pill">3 sections</span></div><div class="browse-grid">
+<a class="browse-card" id="proseLink" href="#"><span class="browse-number">01 · LITERATURE</span><strong>Prose</strong><span class="browse-card-arrow">11 lessons · authors · chapter-wise MCQs →</span></a>
+<a class="browse-card" id="poetryLink" href="#"><span class="browse-number">02 · LITERATURE</span><strong>Poetry</strong><span class="browse-card-arrow">10 poems · poets · poem-wise MCQs →</span></a>
+<a class="browse-card" id="grammarLink" href="english-grammar.html"><span class="browse-number">03 · LANGUAGE</span><strong>Grammar</strong><span class="browse-card-arrow">Every topic opens its own MCQ practice →</span></a>
+</div></section><p class="browse-footer">Chapter names and writer names are shown within their respective literature sections. Built by <b>Ankush Arya</b>.</p></main>
+<script>const stream=new URLSearchParams(location.search).get("stream")||"Science";document.getElementById("streamBack").href="stream.html?stream="+encodeURIComponent(stream);document.getElementById("proseLink").href="english-prose.html?stream="+encodeURIComponent(stream);document.getElementById("poetryLink").href="english-poetry.html?stream="+encodeURIComponent(stream);document.getElementById("grammarLink").href="english-grammar.html?stream="+encodeURIComponent(stream);</script><script src="sound.js?v=1"></script></body></html>

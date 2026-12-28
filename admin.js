@@ -29,7 +29,7 @@ $("logout").onclick = () => signOut(auth);
 onAuthStateChanged(auth, async user => {
   if (!user) { $("loginPanel").classList.remove("hidden"); $("dashboard").classList.add("hidden"); return; }
   if (user.uid !== ADMIN_UID) { $("loginStatus").textContent = "This account is not authorized as admin."; signOut(auth); return; }
-  $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); await loadAdminTests(); await refreshScienceImportPanel();
+  $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); await loadAdminTests(); await refreshScienceImportPanel(); if(!$("bsebImportPanel")?.classList.contains("hidden")) $("completeScience70")?.click();
 });
 $("createTest").onclick = async () => {
   const title = $("title").value.trim();
@@ -313,7 +313,7 @@ async function refreshScienceImportPanel(){
 }
 $("completeScience70")?.addEventListener("click", async()=>{
  const btn=$("completeScience70"),status=$("completeScience70Status");
- if(!confirm("Bring Physics, Chemistry, Biology and Mathematics to 70 questions each? Only missing questions will be added."))return;
+ // Automatically continue after admin sign-in; only missing questions are added.
  btn.disabled=true;
  let done=0,added=0;
  try{

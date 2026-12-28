@@ -613,11 +613,11 @@ async function importBiologyChapter1(){
    testId=testRef.id;
   }else{testRef=found.docs[0].ref;testId=found.docs[0].id;}
   const snap=await getDocs(collection(db,"tests",testId,"questions"));
-  const clean=s=>String(s||"").trim().replace(/\\s+/g," ").toLowerCase();
+  const clean=s=>String(s||"").trim().replace(/\s+/g," ").toLowerCase();
   const seen=new Set(snap.docs.map(d=>clean(d.data().question)));
   let order=snap.size,added=0;
   for(const [en,hi,A,B,C,D,correct,explanation] of biologyChapter1Bank){
-   const question=en+"\\n"+hi,key=clean(question);
+   const question=en+"\n"+hi,key=clean(question);
    if(seen.has(key))continue;
    const q=await addDoc(collection(db,"tests",testId,"questions"),{
     question,options:{A,B,C,D},order:++order

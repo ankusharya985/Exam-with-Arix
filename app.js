@@ -377,6 +377,8 @@ async function loadLeaderboard() {
   try {
     const snapshot = await getDocs(query(collection(db, "leaderboard"), where("testId", "==", currentTest.id), limit(100)));
     const ranked = snapshot.docs.map(item=>item.data()).sort((a,b)=>(Number(b.percentage)||0)-(Number(a.percentage)||0)||(Number(b.score)||0)-(Number(a.score)||0)).slice(0,10);
+    const heading=document.querySelector("#resultArea .section-heading h2");
+    if(heading)heading.textContent="Leaderboard · "+(currentTest.title||"This test");
     $("leaderboard").innerHTML = ranked.map((entry, index) =>
       '<div class="leader-row"><b>#' + (index + 1) + ' ' + escapeHtml(entry.displayName) +
       '</b><span>' + entry.score + '/' + entry.total + ' · ' +
@@ -449,6 +451,7 @@ $("myResults")?.addEventListener("click", async event => {
     showMessage("resultPercent", (attempt.percentage ?? 0) + "%");
     showMessage("resultMessage", "Previously submitted attempt");
     renderAnswerReview();
+    await loadLeaderboard();
     window.scrollTo({top:0,behavior:"smooth"});
   } catch(error) { alert("Could not open review: " + error.message); }
   finally { button.disabled = false; }

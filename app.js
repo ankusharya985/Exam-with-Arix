@@ -16,7 +16,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 let user = null, signup = false, subject = "All", tests = [], currentTest = null;
-let questions = [], answers = {}, secondsLeft = 0, timerId = null, busy = false, saveQueue = Promise.resolve();
+let questions = [], answers = {}, secondsLeft = 0, timerId = null, autosaveId = null, busy = false, saveQueue = Promise.resolve();
 
 function showMessage(id, message) {
   const node = $(id);
@@ -77,6 +77,8 @@ onAuthStateChanged(auth, signedInUser => {
   showMessage("userStatus", user
     ? "Signed in as " + (user.displayName || user.email || "Student") + ". You can now attempt tests."
     : "Sign in to attempt tests and track your scores.");
+  if (user) loadMyResults();
+  else $("myResults").innerHTML = '<p class="muted">Sign in to view your results.</p>';
 });
 
 $("subjectFilters").addEventListener("click", event => {
@@ -133,6 +135,7 @@ $("testGrid").addEventListener("click", async event => {
     currentTest = selectedTest;
     questions = loadedQuestions;
     answers = {};
+    secondsLeft = Math.max(1, Number(currentTest.duration) || 30) * 60;
     const attemptRef = doc(db, "attempts", user.uid + "_" + currentTest.id);
     const previous = await getDoc(attemptRef);
     if (previous.exists() && previous.data().status === "in_progress") {
@@ -179,14 +182,17 @@ $("testGrid").addEventListener("click", async event => {
     $("tests").classList.add("hidden");
     $("resultArea").classList.add("hidden");
     $("testArea").classList.remove("hidden");
-    if (!secondsLeft) secondsLeft = Math.max(1, Number(currentTest.duration) || 30) * 60;
     clearInterval(timerId);
+    clearInterval(autosaveId);
     updateClock();
     timerId = setInterval(() => {
-      secondsLeft--;
+      secondsLeft = Math.max(0, secondsLeft - 1);
       updateClock();
       if (secondsLeft <= 0) finishTest(true);
     }, 1000);
+    autosaveId = setInterval(() => {
+      if (currentTest && user && !busy) saveDraft().catch(error => showMessage("progress", "Autosave failed: " + error.message));
+    }, 10000);
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (error) {
     alert("Could not start test: " + error.message);
@@ -263,7 +269,7 @@ async function saveDraft() {
     secondsLeft,
     savedAt: serverTimestamp()
   };
-  saveQueue = saveQueue.then(() => setDoc(ref, draft, { merge: true }));
+  saveQueue = saveQueue.catch(() => {}).then(() => setDoc(ref, draft, { merge: true }));
   return saveQueue;
 }
 
@@ -274,11 +280,13 @@ $("saveQuit").addEventListener("click", async () => {
   try {
     await saveDraft();
     clearInterval(timerId);
+    clearInterval(autosaveId);
     currentTest = null;
     $("testArea").classList.add("hidden");
     $("hero").classList.remove("hidden");
     $("tests").classList.remove("hidden");
     showMessage("userStatus", "Your progress is saved. Sign in later and resume the test.");
+    await loadMyResults();
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (error) {
     alert("Progress could not be saved: " + error.message);
@@ -339,6 +347,7 @@ async function loadLeaderboard() {
 $("backHome").addEventListener("click", () => {
   currentTest = null;
   clearInterval(timerId);
+  clearInterval(autosaveId);
   $("resultArea").classList.add("hidden");
   $("hero").classList.remove("hidden");
   $("tests").classList.remove("hidden");
@@ -346,5 +355,62 @@ $("backHome").addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
+$("refreshMyResults")?.addEventListener("click", loadMyResults);
+async function loadMyResults() {
+  const host = $("myResults");
+  if (!host) return;
+  if (!user) { host.innerHTML = '<p class="muted">Sign in to view your results.</p>'; return; }
+  host.textContent = "Loading your results…";
+  try {
+    const snap = await getDocs(query(collection(db, "attempts"), where("uid", "==", user.uid), limit(50)));
+    const rows = snap.docs.map(item => ({ id: item.id, ...item.data() }));
+    rows.sort((a,b) => ((b.submittedAt?.seconds || b.savedAt?.seconds || 0) - (a.submittedAt?.seconds || a.savedAt?.seconds || 0)));
+    host.innerHTML = rows.map(row => {
+      const label = row.status === "submitted" ? "Completed · " + (row.score ?? 0) + "/" + (row.total ?? 0) + " · " + (row.percentage ?? 0) + "%" : "In progress · " + Object.keys(row.answers || {}).length + " answers saved";
+      const action = row.status === "submitted" ? "Review answers" : "Resume test";
+      return '<article class="question-card result-history-row"><div><b>' + escapeHtml(row.testTitle || "Practice test") + '</b><p class="muted">' + escapeHtml(label) + '</p></div><button class="btn btn-outline history-open" data-id="' + escapeHtml(row.testId) + '" data-status="' + escapeHtml(row.status || "") + '">' + action + '</button></article>';
+    }).join("") || '<p class="muted">No attempts yet. Start a test to see your progress here.</p>';
+  } catch (error) { host.textContent = "Could not load results: " + error.message; }
+}
+$("myResults")?.addEventListener("click", async event => {
+  const button = event.target.closest(".history-open");
+  if (!button || !user) return;
+  const testId = button.dataset.id;
+  if (button.dataset.status !== "submitted") {
+    const start = $("testGrid").querySelector('.start[data-id="' + testId + '"]');
+    if (start) start.click();
+    else alert("This test is no longer listed. Ask the admin to republish it.");
+    return;
+  }
+  button.disabled = true;
+  try {
+    const attemptSnap = await getDoc(doc(db, "attempts", user.uid + "_" + testId));
+    if (!attemptSnap.exists()) throw new Error("Saved attempt not found.");
+    const attempt = attemptSnap.data();
+    const qSnap = await getDocs(query(collection(db, "tests", testId, "questions"), orderBy("order")));
+    const kSnap = await getDocs(collection(db, "tests", testId, "answerKeys"));
+    const keys = Object.fromEntries(kSnap.docs.map(item => [item.id, item.data()]));
+    questions = qSnap.docs.map(item => ({id:item.id,...item.data(),...(keys[item.id]||{})}));
+    answers = attempt.answers || {};
+    currentTest = {id:testId,title:attempt.testTitle||"Practice test"};
+    $("testArea").classList.add("hidden");
+    $("hero").classList.add("hidden");
+    $("tests").classList.add("hidden");
+    $("resultArea").classList.remove("hidden");
+    showMessage("resultScore", (attempt.score ?? 0) + " / " + (attempt.total ?? questions.length));
+    showMessage("resultPercent", (attempt.percentage ?? 0) + "%");
+    showMessage("resultMessage", "Previously submitted attempt");
+    renderAnswerReview();
+    window.scrollTo({top:0,behavior:"smooth"});
+  } catch(error) { alert("Could not open review: " + error.message); }
+  finally { button.disabled = false; }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden" && currentTest && user) saveDraft().catch(() => {});
+});
+window.addEventListener("beforeunload", () => {
+  if (currentTest && user) saveDraft().catch(() => {});
+});
 loadTests();
 loadLeaderboard();
+loadMyResults();

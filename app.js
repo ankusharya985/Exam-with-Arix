@@ -21,6 +21,7 @@ const selectedStream = pageParams.get("stream") || "";
 const selectedCategory = pageParams.get("category") || "";
 const selectedTopic = pageParams.get("topic") || "";
 let user = null, signup = false, subject = pageMode === "subject" ? (pageParams.get("subject") || "All") : "All", tests = [], currentTest = null;
+let authCooldownUntil = 0, authCooldownTimer = null;
 let questions = [], answers = {}, secondsLeft = 0, timerId = null, autosaveId = null, busy = false, saveQueue = Promise.resolve();
 
 function showMessage(id, message) {
@@ -49,8 +50,26 @@ $("loginButton").addEventListener("click", async () => {
 $("createAccountButton").addEventListener("click", () => openAuth(true));
 $("authSwitch").addEventListener("click", () => openAuth(!signup));
 
+function setAuthButtonState() {
+  const button = $("authSubmit");
+  const remaining = Math.max(0, Math.ceil((authCooldownUntil - Date.now()) / 1000));
+  if (remaining > 0) {
+    button.disabled = true;
+    button.textContent = "Wait " + remaining + "s";
+    return;
+  }
+  if (authCooldownTimer) clearInterval(authCooldownTimer);
+  authCooldownTimer = null;
+  button.disabled = false;
+  button.textContent = signup ? "Create account" : "Sign in";
+}
+
 $("authForm").addEventListener("submit", async event => {
   event.preventDefault();
+  if (Date.now() < authCooldownUntil) {
+    setAuthButtonState();
+    return;
+  }
   const button = $("authSubmit");
   button.disabled = true;
   button.textContent = signup ? "Creating account…" : "Signing in…";
@@ -69,7 +88,7 @@ $("authForm").addEventListener("submit", async event => {
     $("authForm").reset();
   } catch (error) {
     const messages = {
-      "auth/too-many-requests": "Firebase ne temporary security limit laga di hai. Abhi baar-baar try mat karo. Kuchh der rukkar ek hi baar dobara try karo. Agar phir bhi issue aaye, Firebase Console → Authentication → Users mein account status check karo.",
+      "auth/too-many-requests": "Firebase ne is device/network se repeated requests detect karke temporary security block lagaya hai. Abhi retry mat karo. Block Firebase ki taraf se hai; code se ise bypass nahi kiya ja sakta. Kuchh der baad ek hi baar try karo.",
       "auth/email-already-in-use": "Is email se account pehle se bana hua hai. Sign in option use karo.",
       "auth/invalid-email": "Email address sahi format mein likho.",
       "auth/weak-password": "Password kam se kam 6 characters ka rakho.",
@@ -77,10 +96,15 @@ $("authForm").addEventListener("submit", async event => {
       "auth/network-request-failed": "Internet connection check karo, phir dobara try karo.",
       "auth/operation-not-allowed": "Email/password sign-in abhi Firebase mein enabled nahi hai. Admin ko Firebase Authentication settings check karni hongi."
     };
+    if (error.code === "auth/too-many-requests") {
+      authCooldownUntil = Date.now() + 60000;
+      if (authCooldownTimer) clearInterval(authCooldownTimer);
+      authCooldownTimer = setInterval(setAuthButtonState, 1000);
+      setAuthButtonState();
+    }
     showMessage("authMessage", messages[error.code] || ("Account request failed: " + (error.message || "Please try again later.")));
   } finally {
-    button.disabled = false;
-    button.textContent = signup ? "Create account" : "Sign in";
+    if (Date.now() >= authCooldownUntil) setAuthButtonState();
   }
 });
 

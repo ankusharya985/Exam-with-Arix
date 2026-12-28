@@ -9,6 +9,7 @@ import { bsebScience70Batch } from "./bseb-science-70-batch.js";
 import { bsebAgriculture70 } from "./bseb-agriculture-70.js?v=2";
 import { commerce70Bank } from "./commerce-70-batch.js?v=1";
 import { artsBatch1 } from "./arts-batch-1.js?v=1";
+import { artsBatch2 } from "./arts-batch-2.js?v=1";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",
@@ -435,7 +436,7 @@ async function importArtsBatch1(){
  let done=0,added=0;
  try{
   for(const subject of subjects){
-   status.textContent="Arts batch 1: preparing "+subject+"…";
+   status.textContent="Arts batches 1–2: preparing "+subject+"…";
    const all=await getDocs(collection(db,"tests"));
    const title="BSEB 2027 Pattern Practice – "+subject;
    let found=all.docs.find(d=>d.data().title===title);
@@ -449,7 +450,7 @@ async function importArtsBatch1(){
    const qs=await getDocs(collection(db,"tests",found.id,"questions"));
    const seen=new Set(qs.docs.map(d=>String(d.data().question||"").trim()));
    let order=qs.size,subjectAdded=0;
-   for(const [question,correct,B,C,D] of artsBatch1[subject]){
+   for(const [question,correct,B,C,D] of [...(artsBatch1[subject]||[]),...(artsBatch2[subject]||[])]){
     if(order>=70)break;
     const bilingual=question;
     if(seen.has(bilingual)||seen.has(question))continue;
@@ -461,7 +462,7 @@ async function importArtsBatch1(){
    done++;
    status.textContent=done+"/"+subjects.length+" Arts subjects processed · "+subject+" · "+order+" total ("+subjectAdded+" added)";
   }
-  status.textContent="Arts batch 1 uploaded: "+done+" subjects processed; "+added+" questions added. This is the first batch, not yet 70 per subject.";
+  status.textContent="Arts batches 1–2 uploaded: "+done+" subjects processed; "+added+" questions added. Further batches are still needed to reach 70 per subject.";
   await loadAdminTests();
  }catch(e){
   status.textContent="Arts batch stopped after "+done+"/"+subjects.length+": "+e.message;

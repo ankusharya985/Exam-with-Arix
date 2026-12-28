@@ -90,12 +90,7 @@ const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 }[char]));
 
-const STREAM_SUBJECTS = {
- Science:["Physics","Chemistry","Biology","Mathematics","Agriculture","English"],
- Commerce:["Accountancy","Business Studies","Entrepreneurship","Economics","Mathematics","English"],
- Arts:["Philosophy","History","Political Science","Geography","Psychology","Sociology","Economics","Home Science","Music","Yoga & Physical Education","English"],
- Vocational:["Computer Science","Multimedia & Web Technology","Agriculture","Accountancy","Business Studies","English"]
-};
+const STREAM_SUBJECTS = {"Science":["Physics","Chemistry","Biology","Mathematics","Agriculture","English","Hindi","Urdu","Maithili","Sanskrit","Prakrit","Magahi","Bhojpuri","Arabic","Persian","Pali","Bangla","Computer Science","Multimedia & Web Technology"],"Commerce":["Accountancy","Business Studies","Entrepreneurship","Economics","Business Economics","Mathematics","English","Hindi","Urdu","Maithili","Sanskrit","Prakrit","Magahi","Bhojpuri","Arabic","Persian","Pali","Bangla","Computer Science","Multimedia & Web Technology"],"Arts":["Philosophy","History","Political Science","Geography","Psychology","Sociology","Economics","Home Science","Music","Yoga & Physical Education","English","Hindi","Urdu","Maithili","Sanskrit","Prakrit","Magahi","Bhojpuri","Arabic","Persian","Pali","Bangla","Computer Science","Multimedia & Web Technology"],"Vocational":["Computer Science","Multimedia & Web Technology","Agriculture","Accountancy","Business Studies","Entrepreneurship","Business Economics","English","Hindi","Urdu","Maithili","Sanskrit","Prakrit","Magahi","Bhojpuri","Arabic","Persian","Pali","Bangla"]}
 const subjectsForStream=stream=>STREAM_SUBJECTS[stream]||[];
 if(pageMode==="home"){
  $("streamOptions").addEventListener("click",event=>{

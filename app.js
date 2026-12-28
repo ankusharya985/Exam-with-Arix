@@ -68,7 +68,16 @@ $("authForm").addEventListener("submit", async event => {
     $("authDialog").close();
     $("authForm").reset();
   } catch (error) {
-    showMessage("authMessage", error.message || "Authentication failed. Please try again.");
+    const messages = {
+      "auth/too-many-requests": "Firebase ne temporary security limit laga di hai. Abhi baar-baar try mat karo. Kuchh der rukkar ek hi baar dobara try karo. Agar phir bhi issue aaye, Firebase Console → Authentication → Users mein account status check karo.",
+      "auth/email-already-in-use": "Is email se account pehle se bana hua hai. Sign in option use karo.",
+      "auth/invalid-email": "Email address sahi format mein likho.",
+      "auth/weak-password": "Password kam se kam 6 characters ka rakho.",
+      "auth/invalid-credential": "Email ya password sahi nahi hai. Details check karke try karo.",
+      "auth/network-request-failed": "Internet connection check karo, phir dobara try karo.",
+      "auth/operation-not-allowed": "Email/password sign-in abhi Firebase mein enabled nahi hai. Admin ko Firebase Authentication settings check karni hongi."
+    };
+    showMessage("authMessage", messages[error.code] || ("Account request failed: " + (error.message || "Please try again later.")));
   } finally {
     button.disabled = false;
     button.textContent = signup ? "Create account" : "Sign in";

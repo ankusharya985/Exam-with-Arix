@@ -124,6 +124,7 @@ async function loadTests() {
     const snapshot = await getDocs(query(collection(db, "tests"), where("published", "==", true), limit(500)));
     tests = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
     renderTests();
+    if(pageMode==="subject") loadMyResults();
   } catch (error) {
     grid.textContent = "Tests could not load: " + error.message;
     showMessage("testCount", "Unavailable");
@@ -373,11 +374,12 @@ function renderAnswerReview() {
 
 async function loadLeaderboard() {
   try {
-    const snapshot = await getDocs(query(collection(db, "leaderboard"), orderBy("score", "desc"), limit(10)));
-    $("leaderboard").innerHTML = snapshot.docs.map((item, index) =>
-      '<div class="leader-row"><b>#' + (index + 1) + ' ' + escapeHtml(item.data().displayName) +
-      '</b><span>' + item.data().score + '/' + item.data().total + ' · ' +
-      item.data().percentage + '%</span></div>'
+    const snapshot = await getDocs(query(collection(db, "leaderboard"), where("testId", "==", currentTest.id), limit(100)));
+    const ranked = snapshot.docs.map(item=>item.data()).sort((a,b)=>(Number(b.percentage)||0)-(Number(a.percentage)||0)||(Number(b.score)||0)-(Number(a.score)||0)).slice(0,10);
+    $("leaderboard").innerHTML = ranked.map((entry, index) =>
+      '<div class="leader-row"><b>#' + (index + 1) + ' ' + escapeHtml(entry.displayName) +
+      '</b><span>' + entry.score + '/' + entry.total + ' · ' +
+      entry.percentage + '%</span></div>'
     ).join("") || "No scores yet";
   } catch (error) {
     $("leaderboard").textContent = "Leaderboard unavailable: " + error.message;
@@ -401,12 +403,15 @@ async function loadMyResults() {
   const host = $("myResults");
   if (!host) return;
   if (!user) { host.innerHTML = '<p class="muted">Sign in to view your results.</p>'; return; }
+  if(pageMode==="home"){host.innerHTML="";return;}
   host.textContent = "Loading your results…";
   try {
     const snap = await getDocs(query(collection(db, "attempts"), where("uid", "==", user.uid), limit(50)));
     const rows = snap.docs.map(item => ({ id: item.id, ...item.data() }));
-    rows.sort((a,b) => ((b.submittedAt?.seconds || b.savedAt?.seconds || 0) - (a.submittedAt?.seconds || a.savedAt?.seconds || 0)));
-    host.innerHTML = rows.map(row => {
+    const subjectTestIds=new Set(tests.filter(t=>t.subject===subject).map(t=>t.id));
+    const scopedRows=rows.filter(row=>subjectTestIds.has(row.testId));
+    scopedRows.sort((a,b) => ((b.submittedAt?.seconds || b.savedAt?.seconds || 0) - (a.submittedAt?.seconds || a.savedAt?.seconds || 0)));
+    host.innerHTML = scopedRows.map(row => {
       const label = row.status === "submitted" ? "Completed · " + (row.score ?? 0) + "/" + (row.total ?? 0) + " · " + (row.percentage ?? 0) + "%" : "In progress · " + Object.keys(row.answers || {}).length + " answers saved";
       const action = row.status === "submitted" ? "Review answers" : "Resume test";
       return '<article class="question-card result-history-row"><div><b>' + escapeHtml(row.testTitle || "Practice test") + '</b><p class="muted">' + escapeHtml(label) + '</p></div><button class="btn btn-outline history-open" data-id="' + escapeHtml(row.testId) + '" data-status="' + escapeHtml(row.status || "") + '">' + action + '</button></article>';

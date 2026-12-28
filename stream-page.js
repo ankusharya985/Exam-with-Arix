@@ -28,21 +28,16 @@ const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=getFirestore(fb);
 const recentHost=document.getElementById("dashboardRecent");
 async function loadDashboardRecent(user){
  if(!recentHost)return;
- if(!user){recentHost.innerHTML='<p class="muted">Sign in on the practice page to see your recent and saved tests here.</p>';return;}
+ if(!user){recentHost.innerHTML='<p class="muted">Sign in on the practice page to see your completed tests here.</p>';return;}
  recentHost.textContent="Loading recent activity…";
  try{
-  const [testSnap,attemptSnap]=await Promise.all([
-   getDocs(query(collection(db,"tests"),where("published","==",true),limit(500))),
-   getDocs(query(collection(db,"attempts"),where("uid","==",user.uid),limit(60)))
-  ]);
-  const allowedIds=new Set(testSnap.docs.filter(d=>data.includes(d.data().subject)).map(d=>d.id));
-  const testsById=Object.fromEntries(testSnap.docs.map(d=>[d.id,d.data()]));
-  const rows=attemptSnap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>allowedIds.has(x.testId));
-  rows.sort((a,b)=>(b.submittedAt?.seconds||b.savedAt?.seconds||0)-(a.submittedAt?.seconds||a.savedAt?.seconds||0));
+  const attemptSnap=await getDocs(query(collection(db,"attempts"),where("uid","==",user.uid),limit(12)));
+  const rows=attemptSnap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.status==="submitted"&&(!x.subject||data.includes(x.subject)));
+  rows.sort((a,b)=>(b.submittedAt?.seconds||0)-(a.submittedAt?.seconds||0));
   recentHost.innerHTML=rows.slice(0,8).map(row=>{
-   const t=testsById[row.testId]||{},status=row.status==="submitted"?"Completed · "+(row.score??0)+"/"+(row.total??t.totalQuestions??0)+" · "+(row.percentage??0)+"%":"In progress · "+Object.keys(row.answers||{}).length+" answers saved";
-   return '<article class="question-card result-history-row"><div><b>'+String(t.subject||"").replace(/[&<>"']/g,"")+' · '+String(row.testTitle||t.title||"Practice test").replace(/[&<>"']/g,"")+'</b><p class="muted">'+status+'</p></div><a class="btn btn-outline history-open" href="subject.html?stream='+encodeURIComponent(stream)+'&subject='+encodeURIComponent(t.subject||"")+'">Open subject →</a></article>';
-  }).join("")||'<p class="muted">No recent or saved tests in this stream yet.</p>';
+   const label="Completed · "+(row.score??0)+"/"+(row.total??0)+" · "+(row.percentage??0)+"%";
+   return '<article class="question-card result-history-row"><div><b>'+String(row.subject||"").replace(/[&<>"']/g,"")+' · '+String(row.testTitle||"Practice test").replace(/[&<>"']/g,"")+'</b><p class="muted">'+label+'</p></div><a class="btn btn-outline" href="subject.html?stream='+encodeURIComponent(stream)+'&subject='+encodeURIComponent(row.subject||"")+'">Open subject →</a></article>';
+  }).join("")||'<p class="muted">No completed tests in this stream yet.</p>';
  }catch(e){recentHost.textContent="Recent activity could not load: "+e.message;}
 }
 onAuthStateChanged(auth,loadDashboardRecent);

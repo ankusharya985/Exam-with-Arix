@@ -506,10 +506,10 @@ async function importPhysicsChapter1(){
    testRef=found.docs[0].ref;testId=found.docs[0].id;
   }
   const snap=await getDocs(collection(db,"tests",testId,"questions"));
-  const seen=new Set(snap.docs.map(d=>String(d.data().question||"").trim().replace(/\\s+/g," ").toLowerCase()));
+  const seen=new Set(snap.docs.map(d=>String(d.data().question||"").trim().replace(/\s+/g," ").toLowerCase()));
   let order=snap.size,added=0;
   for(const [question,A,B,C,D,correct,explanation] of physicsChapter1Bank){
-   const key=String(question).trim().replace(/\\s+/g," ").toLowerCase();
+   const key=String(question).trim().replace(/\s+/g," ").toLowerCase();
    if(seen.has(key))continue;
    const q=await addDoc(collection(db,"tests",testId,"questions"),{
     question,options:{A,B,C,D},order:++order

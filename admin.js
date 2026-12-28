@@ -3,7 +3,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { getFirestore, collection, doc, setDoc, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJJ9rooK-w",
+  apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",
   authDomain: "exam-with-arix.firebaseapp.com",
   projectId: "exam-with-arix",
   storageBucket: "exam-with-arix.firebasestorage.app",

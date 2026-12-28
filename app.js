@@ -85,7 +85,7 @@ $("subjectFilters").addEventListener("click", event => {
   const button = event.target.closest("[data-subject]");
   if (!button) return;
   subject = button.dataset.subject;
-  document.querySelectorAll(".filter").forEach(item => item.classList.toggle("active", item === button));
+  $("subjectFilters").querySelectorAll(".filter").forEach(item => item.classList.toggle("active", item === button));
   renderTests();
 });
 

@@ -1,12 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-const STREAMS={
- Science:{subjects:["Physics","Chemistry","Biology","Mathematics","Agriculture","English"],description:"Physics, Chemistry, Biology, Mathematics and Agriculture."},
- Commerce:{subjects:["Accountancy","Business Studies","Entrepreneurship","Economics","Mathematics","English"],description:"Accountancy, Business Studies, Entrepreneurship, Economics and Mathematics."},
- Arts:{subjects:["Philosophy","History","Political Science","Geography","Psychology","Sociology","Economics","Home Science","Music","Yoga & Physical Education","English"],description:"Explore the Arts and Humanities subject library."},
- Vocational:{subjects:["Computer Science","Multimedia & Web Technology","Agriculture","Accountancy","Business Studies","English"],description:"Explore vocational and skill-based subjects."}
-};
+const STREAMS={"Science":["Physics","Chemistry","Biology","Mathematics","Agriculture","English","Hindi","Urdu","Maithili","Sanskrit","Prakrit","Magahi","Bhojpuri","Arabic","Persian","Pali","Bangla","Computer Science","Multimedia & Web Technology"],"Commerce":["Accountancy","Business Studies","Entrepreneurship","Economics","Business Economics","Mathematics","English","Hindi","Urdu","Maithili","Sanskrit","Prakrit","Magahi","Bhojpuri","Arabic","Persian","Pali","Bangla","Computer Science","Multimedia & Web Technology"],"Arts":["Philosophy","History","Political Science","Geography","Psychology","Sociology","Economics","Home Science","Music","Yoga & Physical Education","English","Hindi","Urdu","Maithili","Sanskrit","Prakrit","Magahi","Bhojpuri","Arabic","Persian","Pali","Bangla","Computer Science","Multimedia & Web Technology"],"Vocational":["Computer Science","Multimedia & Web Technology","Agriculture","Accountancy","Business Studies","Entrepreneurship","Business Economics","English","Hindi","Urdu","Maithili","Sanskrit","Prakrit","Magahi","Bhojpuri","Arabic","Persian","Pali","Bangla"]}
 const params=new URLSearchParams(location.search);
 const stream=params.get("stream")||"";
 const data=STREAMS[stream];

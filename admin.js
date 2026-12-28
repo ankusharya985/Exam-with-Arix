@@ -298,8 +298,10 @@ async function importCommerce70(){
     found={id:testRef.id,ref:testRef};
    }
    const qs=await getDocs(collection(db,"tests",found.id,"questions"));
+   let order=qs.size;
+   if(order>=70){completed++;status.textContent=completed+"/4 subjects already complete · "+subject+" 70/70 — skipped";continue;}
    const existing=new Set(qs.docs.map(d=>d.data().question));
-   let order=qs.size,subjectAdded=0;
+   let subjectAdded=0;
    const starter=bsebStarterBank.find(x=>x.subject===subject)?.items||[];
    const extra=bsebExtraBank.find(x=>x[0]===subject)?.[1]||[];
    const next=bsebBatchNext.find(x=>x[0]===subject)?.[1]||[];
@@ -449,8 +451,10 @@ async function importArtsBatch1(){
     found={id:ref.id,ref};
    }
    const qs=await getDocs(collection(db,"tests",found.id,"questions"));
+   let order=qs.size;
+   if(order>=70){done++;status.textContent=done+"/"+subjects.length+" Arts subjects already complete · "+subject+" "+order+"/70 — skipped";continue;}
    const seen=new Set(qs.docs.map(d=>String(d.data().question||"").trim()));
-   let order=qs.size,subjectAdded=0;
+   let subjectAdded=0;
    for(const [question,correct,B,C,D] of [...(artsBatch1[subject]||[]),...(artsBatch2[subject]||[]),...(artsBatch3[subject]||[])]){
     if(order>=70)break;
     const bilingual=question;

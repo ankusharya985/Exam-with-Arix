@@ -15,7 +15,10 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
-let user = null, signup = false, subject = "All", tests = [], currentTest = null;
+const pageParams = new URLSearchParams(location.search);
+const pageMode = location.pathname.endsWith("subject.html") ? "subject" : "home";
+const selectedStream = pageParams.get("stream") || "";
+let user = null, signup = false, subject = pageMode === "subject" ? (pageParams.get("subject") || "All") : "All", tests = [], currentTest = null;
 let questions = [], answers = {}, secondsLeft = 0, timerId = null, autosaveId = null, busy = false, saveQueue = Promise.resolve();
 
 function showMessage(id, message) {
@@ -91,36 +94,26 @@ const STREAM_SUBJECTS = {
  Arts:["Philosophy","History","Political Science","Geography","Psychology","Sociology","Economics","Home Science","Music","Yoga & Physical Education"],
  Vocational:["Computer Science","Multimedia & Web Technology","Agriculture","Accountancy","Business Studies"]
 };
-const COMMON_LANGUAGES=["English","Hindi","Urdu","Maithili","Sanskrit","Prakrit","Magahi","Bhojpuri","Arabic","Persian","Pali","Bangla"];
-let selectedStream=localStorage.getItem("arixSelectedStream")||"";
-function subjectsForStream(stream){
- return [...new Set([...(STREAM_SUBJECTS[stream]||[]),...COMMON_LANGUAGES])];
+const subjectsForStream=stream=>STREAM_SUBJECTS[stream]||[];
+if(pageMode==="home"){
+ $("streamOptions").addEventListener("click",event=>{
+  const button=event.target.closest("[data-stream]");
+  if(button)location.href="stream.html?stream="+encodeURIComponent(button.dataset.stream);
+ });
 }
-function chooseStream(stream){
- if(!STREAM_SUBJECTS[stream])return;
- selectedStream=stream;
- localStorage.setItem("arixSelectedStream",stream);
- $("streamOptions").querySelectorAll("[data-stream]").forEach(b=>b.classList.toggle("active",b.dataset.stream===stream));
+if(pageMode==="subject"){
+ $("hero").classList.add("hidden");
+ $("streamGate").classList.add("hidden");
+ $("modelPapers").classList.add("hidden");
  $("tests").classList.remove("hidden");
- $("modelPapers").classList.remove("hidden");
- $("subjectFilters").innerHTML='<button class="filter active" data-subject="All">All '+stream+' subjects</button>'+subjectsForStream(stream).map(s=>'<button class="filter" data-subject="'+escapeHtml(s)+'">'+escapeHtml(s)+'</button>').join("");
- subject="All";
- renderTests();
- document.dispatchEvent(new CustomEvent("arix-stream-changed",{detail:{stream,subjects:subjectsForStream(stream)}}));
+ $("subjectFilters").classList.add("hidden");
+ const heading=document.querySelector("#tests h2");
+ const subtitle=document.querySelector("#tests .section-subtitle");
+ if(heading)heading.textContent=subject+" Practice Tests";
+ if(subtitle)subtitle.textContent="Choose a "+subject+" test and start practising.";
+ const nav=document.querySelector(".top-actions");
+ if(nav)nav.innerHTML='<a class="nav-link" href="stream.html?stream='+encodeURIComponent(selectedStream)+'">← Stream dashboard</a><button class="btn btn-dark btn-small" id="loginButton">Sign in</button>';
 }
-$("streamOptions").addEventListener("click",event=>{
- const button=event.target.closest("[data-stream]");
- if(button)chooseStream(button.dataset.stream);
-});
-if(selectedStream&&STREAM_SUBJECTS[selectedStream])chooseStream(selectedStream);
-$("subjectFilters").addEventListener("click",event=>{
- const button=event.target.closest("[data-subject]");
- if(!button)return;
- subject=button.dataset.subject;
- $("subjectFilters").querySelectorAll(".filter").forEach(item=>item.classList.toggle("active",item===button));
- renderTests();
-});
-
 
 
 async function loadTests() {
@@ -137,7 +130,7 @@ async function loadTests() {
 }
 
 function renderTests() {
-  const allowed = selectedStream ? subjectsForStream(selectedStream) : [];
+  const allowed = subjectsForStream(selectedStream);
   const visible = tests.filter(item => allowed.includes(item.subject) && (subject === "All" || item.subject === subject));
   showMessage("testCount", visible.length + (visible.length === 1 ? " test" : " tests"));
   $("testGrid").innerHTML = visible.map(item =>
@@ -392,6 +385,7 @@ async function loadLeaderboard() {
 
 $("backHome").addEventListener("click", () => {
   currentTest = null;
+  if(pageMode==="subject"){location.href="stream.html?stream="+encodeURIComponent(selectedStream);return;}
   clearInterval(timerId);
   clearInterval(autosaveId);
   $("resultArea").classList.add("hidden");

@@ -5,10 +5,13 @@ import { getFirestore, collection, getDocs, query, where, orderBy, limit } from 
 // Paste the Firebase Web App config from Firebase Console here.
 // This is client-side configuration, not a service-account/private key.
 const firebaseConfig = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",
+  authDomain: "exam-with-arix.firebaseapp.com",
+  projectId: "exam-with-arix",
+  storageBucket: "exam-with-arix.firebasestorage.app",
+  messagingSenderId: "359464092126",
+  appId: "1:359464092126:web:cfae30166378ebd0159d4f",
+  measurementId: "G-NNL4V550DY"
 };
 
 const $ = (id) => document.getElementById(id);

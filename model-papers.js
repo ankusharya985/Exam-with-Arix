@@ -38,4 +38,13 @@ paperFilters?.addEventListener("click",event=>{
  renderModelPapers();
 });
 document.addEventListener("arix-stream-changed",event=>setPaperStream(event.detail.stream));
-document.getElementById("modelPaperCount").textContent="Choose a stream first";
+const modelParams=new URLSearchParams(location.search);
+const modelStream=modelParams.get("stream")||"";
+if(modelStream){
+ setPaperStream(modelStream);
+ document.getElementById("modelTitle").textContent=modelStream+" Model Papers 2027";
+ const back=document.getElementById("backStream");
+ if(back)back.href="stream.html?stream="+encodeURIComponent(modelStream);
+}else{
+ document.getElementById("modelPaperCount").textContent="Choose a stream first";
+}

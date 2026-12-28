@@ -112,7 +112,8 @@ if(pageMode==="subject"){
  if(heading)heading.textContent=subject+" Practice Tests";
  if(subtitle)subtitle.textContent="Choose a "+subject+" test and start practising.";
  const nav=document.querySelector(".top-actions");
- if(nav)nav.innerHTML='<a class="nav-link" href="stream.html?stream='+encodeURIComponent(selectedStream)+'">← Stream dashboard</a><button class="btn btn-dark btn-small" id="loginButton">Sign in</button>';
+ if(nav)nav.insertAdjacentHTML("afterbegin",'<a class="nav-link" href="stream.html?stream='+encodeURIComponent(selectedStream)+'">← Stream dashboard</a>');
+ document.title=subject+" Practice — Exam with Arix";
 }
 
 

@@ -13,8 +13,8 @@
 <section class="panel"><h2>Quick import</h2><p class="muted">Ready-made English Grammar Noun practice test with 60 MCQs.</p><button class="btn btn-dark" id="importNoun">Import 60 Noun MCQs</button><p class="status" id="importNounStatus"></p></section><section class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Existing tests</h2><button class="btn btn-outline btn-small" id="refreshTests">Refresh list</button></div><p class="muted">Delete a test to remove its questions and related scores.</p><div id="adminTestList"><p class="muted">Sign in to view tests.</p></div><p class="status" id="deleteStatus"></p></section>
 </div></main><script>
 window.addEventListener("error", function(e) {
-  const s=document.getElementById("loginStatus");
-  if(s) s.textContent="Page script error: "+(e.message||"unknown error");
+  const s=document.getElementById("importNounStatus") || document.getElementById("loginStatus");
+  if(s) s.textContent="Script error: "+(e.message||"module failed to load");
 });
 window.addEventListener("unhandledrejection", function(e) {
   const s=document.getElementById("loginStatus");
@@ -25,4 +25,4 @@ document.getElementById("login")?.addEventListener("click", function() {
   if(s) s.textContent="Button is responding; loading sign-in…";
 }, true);
 </script>
-<script type="module" src="admin.js?v=3"></script></body></html>
+<script type="module" src="admin.js?v=4"></script></body></html>

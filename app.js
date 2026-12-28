@@ -424,10 +424,10 @@ $("myResults")?.addEventListener("click", async event => {
   finally { button.disabled = false; }
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden" && currentTest && user) saveDraft().catch(() => {});
+  if (document.visibilityState === "hidden" && currentTest && user && !busy) saveDraft().catch(() => {});
 });
 window.addEventListener("beforeunload", () => {
-  if (currentTest && user) saveDraft().catch(() => {});
+  if (currentTest && user && !busy) saveDraft().catch(() => {});
 });
 loadTests();
 loadLeaderboard();

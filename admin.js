@@ -378,7 +378,7 @@ async function refreshScienceImportPanel(){
 }
 $("completeScience70")?.addEventListener("click", async()=>{
  const btn=$("completeScience70"),status=$("completeScience70Status");
- // Automatically continue after admin sign-in; only missing questions are added.
+ if(!confirm("Import or update the Science stream question banks to 70 questions per subject? Existing question banks will be checked first."))return;
  btn.disabled=true;
  let done=0,added=0;
  try{
@@ -684,3 +684,36 @@ async function importBiologyChapter1(){
   await loadAdminTests();
  }catch(e){console.error("Biology Chapter 1 import failed:",e);if(status)status.textContent="UPLOAD FAILED: "+(e.code||"")+" "+e.message;}
 }
+
+
+// Manual, explicit import controls. Nothing uploads automatically at sign-in.
+$("completeCommerce70")?.addEventListener("click", async()=>{
+ if(!confirm("Import or update the Commerce stream practice banks now?"))return;
+ const b=$("completeCommerce70"); if(b)b.disabled=true;
+ try{await importCommerce70();}finally{if(b)b.disabled=false;}
+});
+$("completeArts70")?.addEventListener("click", async()=>{
+ if(!confirm("Import or update the Arts stream practice banks now?"))return;
+ const b=$("completeArts70"); if(b)b.disabled=true;
+ try{await importArtsBatch1();}finally{if(b)b.disabled=false;}
+});
+$("completeVocational70")?.addEventListener("click", async()=>{
+ if(!confirm("Import or update the Vocational stream practice banks now?"))return;
+ const b=$("completeVocational70"); if(b)b.disabled=true;
+ try{await importVocational70();}finally{if(b)b.disabled=false;}
+});
+$("importPhysicsChapter1")?.addEventListener("click", async()=>{
+ if(!confirm("Upload or update Physics Chapter 1 MCQs?"))return;
+ const b=$("importPhysicsChapter1"); if(b)b.disabled=true;
+ try{await importPhysicsChapter1();}finally{if(b)b.disabled=false;}
+});
+$("importBiologyChapter1")?.addEventListener("click", async()=>{
+ if(!confirm("Upload or update Biology Chapter 1 MCQs?"))return;
+ const b=$("importBiologyChapter1"); if(b)b.disabled=true;
+ try{await importBiologyChapter1();}finally{if(b)b.disabled=false;}
+});
+$("importChemistryChapter1")?.addEventListener("click", async()=>{
+ if(!confirm("Upload or update Chemistry Chapter 1 MCQs?"))return;
+ const b=$("importChemistryChapter1"); if(b)b.disabled=true;
+ try{await importChemistryChapter1();}finally{if(b)b.disabled=false;}
+});

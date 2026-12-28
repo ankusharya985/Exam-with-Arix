@@ -8,6 +8,7 @@ import { bsebBatchNext } from "./bseb-batch-next.js";
 import { bsebScience70Batch } from "./bseb-science-70-batch.js";
 import { bsebAgriculture70 } from "./bseb-agriculture-70.js?v=2";
 import { commerce70Bank } from "./commerce-70-batch.js?v=1";
+import { artsBatch1 } from "./arts-batch-1.js?v=1";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",
@@ -51,7 +52,7 @@ $("logout").onclick = () => signOut(auth);
 onAuthStateChanged(auth, async user => {
   if (!user) { $("loginPanel").classList.remove("hidden"); $("dashboard").classList.add("hidden"); return; }
   if (user.uid !== ADMIN_UID) { $("loginStatus").textContent = "This account is not authorized as admin."; signOut(auth); return; }
-  $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); await loadAdminTests(); await refreshScienceImportPanel(); if(!$("bsebImportPanel")?.classList.contains("hidden")) $("completeScience70")?.click(); await importCommerce70();
+  $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); await loadAdminTests(); await refreshScienceImportPanel(); if(!$("bsebImportPanel")?.classList.contains("hidden")) $("completeScience70")?.click(); await importCommerce70(); await importArtsBatch1();
 });
 $("createTest").onclick = async () => {
   const title = $("title").value.trim();
@@ -424,3 +425,46 @@ $("completeScience70")?.addEventListener("click", async()=>{
 });
 
 
+
+
+async function importArtsBatch1(){
+ const status=$("completeArtsStatus");
+ if(!status)return;
+ const subjects=Object.keys(artsBatch1);
+ const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+ let done=0,added=0;
+ try{
+  for(const subject of subjects){
+   status.textContent="Arts batch 1: preparing "+subject+"…";
+   const all=await getDocs(collection(db,"tests"));
+   const title="BSEB 2027 Pattern Practice – "+subject;
+   let found=all.docs.find(d=>d.data().title===title);
+   if(!found)found=all.docs.find(d=>norm(d.data().subject)===norm(subject)&&norm(d.data().title).includes("bseb2027patternpractice"));
+   let ref;
+   if(found)ref=found.ref;
+   else{
+    ref=await addDoc(collection(db,"tests"),{title,subject,duration:70,description:"Original Arts stream practice questions. Not an official BSEB paper.",published:false,totalQuestions:0,sourceNote:"Original practice questions; not copied from or endorsed by BSEB.",createdAt:serverTimestamp()});
+    found={id:ref.id,ref};
+   }
+   const qs=await getDocs(collection(db,"tests",found.id,"questions"));
+   const seen=new Set(qs.docs.map(d=>String(d.data().question||"").trim()));
+   let order=qs.size,subjectAdded=0;
+   for(const [question,correct,B,C,D] of artsBatch1[subject]){
+    if(order>=70)break;
+    const bilingual=question+"\n"+question;
+    if(seen.has(bilingual)||seen.has(question))continue;
+    const q=await addDoc(collection(db,"tests",found.id,"questions"),{question:bilingual,options:{A:correct,B,C,D},order:++order});
+    await setDoc(doc(db,"tests",found.id,"answerKeys",q.id),{correct:"A",explanation:"सही उत्तर: "+correct});
+    seen.add(bilingual);added++;subjectAdded++;
+   }
+   await setDoc(doc(db,"tests",found.id),{totalQuestions:order,duration:70,published:true,description:"Original Arts stream practice set; question prompts currently in Hindi. Not an official BSEB paper."},{merge:true});
+   done++;
+   status.textContent=done+"/"+subjects.length+" Arts subjects processed · "+subject+" · "+order+" total ("+subjectAdded+" added)";
+  }
+  status.textContent="Arts batch 1 uploaded: "+done+" subjects processed; "+added+" questions added. This is the first batch, not yet 70 per subject.";
+  await loadAdminTests();
+ }catch(e){
+  status.textContent="Arts batch stopped after "+done+"/"+subjects.length+": "+e.message;
+  await loadAdminTests();
+ }
+}

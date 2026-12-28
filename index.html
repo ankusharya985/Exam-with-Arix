@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d1b">
+  <meta name="description" content="Exam with Arix — practice chapter-wise quizzes and track your progress.">
+  <title>Exam with Arix</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-mark">A</span><span>EXAM <b>WITH ARIX</b></span></a>
+    <button class="btn btn-ghost" id="loginButton">Sign in</button>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="eyebrow"><span class="pulse"></span> YOUR BOARD EXAM PRACTICE HUB</div>
+      <h1>Prepare smarter.<br><span>Score higher.</span></h1>
+      <p>Chapter-wise MCQ tests, instant results and a clear view of your progress — all in one place.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#tests">Explore tests <span aria-hidden="true">↗</span></a>
+        <button class="btn btn-secondary" id="createAccountButton">Create account</button>
+      </div>
+      <div class="hero-note"><span>✓</span> Practice at your own pace <span>·</span> Track every attempt</div>
+    </section>
+    <section class="section" id="tests">
+      <div class="section-heading">
+        <div><div class="eyebrow">PRACTICE ARENA</div><h2>Available tests</h2></div>
+        <span class="muted" id="testCount">Loading tests…</span>
+      </div>
+      <div class="filters" id="subjectFilters">
+        <button class="filter active" data-subject="All">All subjects</button>
+        <button class="filter" data-subject="Physics">Physics</button>
+        <button class="filter" data-subject="Chemistry">Chemistry</button>
+        <button class="filter" data-subject="Biology">Biology</button>
+        <button class="filter" data-subject="Mathematics">Mathematics</button>
+      </div>
+      <div class="test-grid" id="testGrid">
+        <div class="empty-state"><div class="empty-icon">✦</div><h3>Your practice starts here</h3><p>Published tests will appear here as soon as they are added.</p></div>
+      </div>
+    </section>
+  </main>
+  <footer><span>© <span id="year"></span> Exam with Arix</span><span>Learn. Practice. Improve.</span></footer>
+  <dialog id="authDialog" class="dialog">
+    <form method="dialog" class="dialog-close"><button class="close-button" aria-label="Close">×</button></form>
+    <div class="eyebrow">WELCOME TO ARIX</div><h2 id="authTitle">Sign in</h2>
+    <form id="authForm">
+      <label for="nameField" id="nameLabel" hidden>Your name</label>
+      <input id="nameField" autocomplete="name" placeholder="Your name" hidden>
+      <label for="emailField">Email address</label><input id="emailField" type="email" autocomplete="email" placeholder="you@example.com" required>
+      <label for="passwordField">Password</label><input id="passwordField" type="password" autocomplete="current-password" placeholder="At least 6 characters" minlength="6" required>
+      <p class="form-message" id="authMessage" role="status"></p>
+      <button class="btn btn-primary full-width" id="authSubmit" type="submit">Sign in</button>
+    </form>
+    <button class="text-button" id="authSwitch">New here? Create an account</button>
+  </dialog>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

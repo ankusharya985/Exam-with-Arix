@@ -148,14 +148,15 @@ if(pageMode==="subject"){
 
 
 async function loadTests() {
+  if (pageMode === "home") return;
   const grid = $("testGrid");
   showMessage("testCount", "Loading tests…");
   try {
     const testQuery = pageMode === "subject" && subject !== "All"
-      ? query(collection(db, "tests"), where("published", "==", true), where("subject", "==", subject), limit(200))
+      ? query(collection(db, "tests"), where("subject", "==", subject), limit(200))
       : query(collection(db, "tests"), where("published", "==", true), limit(300));
     const snapshot = await getDocs(testQuery);
-    tests = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+    tests = snapshot.docs.map(item => ({ id: item.id, ...item.data() })).filter(item => item.published === true);
     renderTests();
     if(pageMode==="subject") loadMyResults();
   } catch (error) {

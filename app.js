@@ -235,16 +235,25 @@ async function finishTest(autoSubmit = false) {
       score: correct, total, percentage, correct, wrong, unanswered,
       submittedAt: serverTimestamp()
     };
+    await saveQueue.catch(() => {});
     const attemptId = user.uid + "_" + currentTest.id;
     await setDoc(doc(db, "attempts", attemptId), record);
-    await setDoc(doc(db, "leaderboard", attemptId), record);
+    await setDoc(doc(db, "leaderboard", attemptId), {
+      uid: user.uid, testId: currentTest.id, testTitle: record.testTitle,
+      displayName: record.displayName, score: correct, total, percentage,
+      submittedAt: serverTimestamp()
+    });
     $("testArea").classList.add("hidden");
     $("resultArea").classList.remove("hidden");
     showMessage("resultScore", correct + " / " + total);
     showMessage("resultPercent", percentage + "%");
     showMessage("resultMessage", correct + " correct · " + wrong + " incorrect · " + unanswered + " unanswered");
+    const keySnapshot = await getDocs(collection(db, "tests", currentTest.id, "answerKeys"));
+    const keyMap = Object.fromEntries(keySnapshot.docs.map(item => [item.id, item.data()]));
+    questions = questions.map(question => ({ ...question, ...(keyMap[question.id] || {}) }));
     renderAnswerReview();
     await loadLeaderboard();
+    await loadMyResults();
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (error) {
     alert("Result could not be saved: " + error.message);

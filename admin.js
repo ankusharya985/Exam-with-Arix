@@ -280,34 +280,43 @@ $("importNextBatch")?.addEventListener("click", async()=>{
 
 
 async function importCommerce70(){
- const status=$("completeCommerce70Status");
+ const panel=$("commerceImportPanel"),status=$("completeCommerce70Status");
  if(!status)return;
  const subjects=["Accountancy","Business Studies","Entrepreneurship","Economics"];
  const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
- let completed=0,added=0;
  try{
-  for(const subject of subjects){
-   status.textContent="Preparing "+subject+"…";
-   const all=await getDocs(collection(db,"tests"));
+  const all=await getDocs(collection(db,"tests"));
+  const counts=subjects.map(subject=>{
    const exact="BSEB 2027 Pattern Practice – "+subject;
    let found=all.docs.find(d=>d.data().title===exact);
    if(!found)found=all.docs.find(d=>norm(d.data().subject)===norm(subject)&&norm(d.data().title).includes("bseb2027patternpractice"));
-   let testRef;
+   return {subject,found};
+  });
+  const verified=await Promise.all(counts.map(async x=>({subject:x.subject,n:x.found?(await getDocs(collection(db,"tests",x.found.id,"questions"))).size:0})));
+  if(verified.every(x=>x.n>=70)){
+   status.textContent="Commerce already complete — all 4 subjects are 70/70. No upload run.";
+   panel?.classList.add("hidden");return;
+  }
+  if(panel)panel.classList.remove("hidden");
+  let completed=0,added=0;
+  for(const item of counts){
+   const {subject}=item;
+   status.textContent="Checking "+subject+"…";
+   let found=item.found,testRef;
    if(found)testRef=found.ref;
    else{
-    testRef=await addDoc(collection(db,"tests"),{title:exact,subject,duration:70,description:"70-question bilingual original Commerce practice test. Not an official paper.",published:false,totalQuestions:0,sourceNote:"Original practice questions; not copied from or endorsed by BSEB.",createdAt:serverTimestamp()});
+    testRef=await addDoc(collection(db,"tests"),{title:"BSEB 2027 Pattern Practice – "+subject,subject,duration:70,description:"70-question bilingual original Commerce practice test. Not an official paper.",published:false,totalQuestions:0,sourceNote:"Original practice questions; not copied from or endorsed by BSEB.",createdAt:serverTimestamp()});
     found={id:testRef.id,ref:testRef};
    }
    const qs=await getDocs(collection(db,"tests",found.id,"questions"));
    let order=qs.size;
-   if(order>=70){completed++;status.textContent=completed+"/4 subjects already complete · "+subject+" 70/70 — skipped";continue;}
+   if(order>=70){completed++;continue;}
    const existing=new Set(qs.docs.map(d=>d.data().question));
-   let subjectAdded=0;
    const starter=bsebStarterBank.find(x=>x.subject===subject)?.items||[];
    const extra=bsebExtraBank.find(x=>x[0]===subject)?.[1]||[];
    const next=bsebBatchNext.find(x=>x[0]===subject)?.[1]||[];
-   const generated=commerce70Bank[subject]||[];
-   const items=[...starter,...extra,...next,...generated];
+   const items=[...starter,...extra,...next,...(commerce70Bank[subject]||[])];
+   let subjectAdded=0;
    for(const item of items){
     if(order>=70)break;
     const [en,hi,A,B,C,D,correct,explanation]=item;
@@ -320,15 +329,11 @@ async function importCommerce70(){
    }
    if(order<70)throw new Error(subject+" has only "+order+" unique questions; 70 not reached.");
    await setDoc(doc(db,"tests",found.id),{totalQuestions:70,duration:70,published:true,description:"70-question original Commerce practice test with bilingual question prompts. Not an official BSEB paper."},{merge:true});
-   completed++;
-   status.textContent=completed+"/4 subjects completed · "+subject+" 70/70 ("+subjectAdded+" added)";
+   completed++;status.textContent=subject+" complete: 70/70 ("+subjectAdded+" added).";
   }
-  status.textContent="Commerce complete: Accountancy, Business Studies, Entrepreneurship and Economics are 70/70. Mathematics uses the existing Mathematics test.";
-  await loadAdminTests();
- }catch(e){
-  status.textContent="Commerce import stopped after "+completed+"/4 subjects: "+e.message;
-  await loadAdminTests();
- }
+  status.textContent="Commerce already complete or completed now: all 4 subjects are 70/70. No further upload required.";
+  panel?.classList.add("hidden");await loadAdminTests();
+ }catch(e){status.textContent="Commerce import stopped: "+e.message;await loadAdminTests();}
 }
 
 async function findScienceTest(subject){
@@ -433,98 +438,102 @@ $("completeScience70")?.addEventListener("click", async()=>{
 
 
 async function importArtsBatch1(){
- const status=$("completeArtsStatus");
+ const panel=$("artsImportPanel"),status=$("completeArtsStatus");
  if(!status)return;
  const subjects=Object.keys(artsBatch1);
  const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
- let done=0,added=0;
  try{
-  for(const subject of subjects){
-   status.textContent="Arts batches 1–3: preparing "+subject+"…";
-   const all=await getDocs(collection(db,"tests"));
+  const all=await getDocs(collection(db,"tests"));
+  const matches=subjects.map(subject=>{
    const title="BSEB 2027 Pattern Practice – "+subject;
    let found=all.docs.find(d=>d.data().title===title);
    if(!found)found=all.docs.find(d=>norm(d.data().subject)===norm(subject)&&norm(d.data().title).includes("bseb2027patternpractice"));
-   let ref;
+   return {subject,found};
+  });
+  const counts=await Promise.all(matches.map(async x=>({subject:x.subject,n:x.found?(await getDocs(collection(db,"tests",x.found.id,"questions"))).size:0})));
+  if(counts.every(x=>x.n>=70)){
+   status.textContent="Arts already complete — all "+subjects.length+" subjects are 70/70. No upload run.";
+   panel?.classList.add("hidden");return;
+  }
+  if(panel)panel.classList.remove("hidden");
+  let done=0,added=0;
+  for(const item of matches){
+   const {subject}=item;let found=item.found,ref;
    if(found)ref=found.ref;
    else{
-    ref=await addDoc(collection(db,"tests"),{title,subject,duration:70,description:"Original Arts stream practice questions. Not an official BSEB paper.",published:false,totalQuestions:0,sourceNote:"Original practice questions; not copied from or endorsed by BSEB.",createdAt:serverTimestamp()});
+    ref=await addDoc(collection(db,"tests"),{title:"BSEB 2027 Pattern Practice – "+subject,subject,duration:70,description:"Original Arts stream practice questions. Not an official BSEB paper.",published:false,totalQuestions:0,sourceNote:"Original practice questions; not copied from or endorsed by BSEB.",createdAt:serverTimestamp()});
     found={id:ref.id,ref};
    }
    const qs=await getDocs(collection(db,"tests",found.id,"questions"));
    let order=qs.size;
-   if(order>=70){done++;status.textContent=done+"/"+subjects.length+" Arts subjects already complete · "+subject+" "+order+"/70 — skipped";continue;}
+   if(order>=70){done++;continue;}
    const seen=new Set(qs.docs.map(d=>String(d.data().question||"").trim()));
    let subjectAdded=0;
    for(const [question,correct,B,C,D] of [...(artsBatch1[subject]||[]),...(artsBatch2[subject]||[]),...(artsBatch3[subject]||[])]){
     if(order>=70)break;
-    const bilingual=question;
-    if(seen.has(bilingual)||seen.has(question))continue;
-    const q=await addDoc(collection(db,"tests",found.id,"questions"),{question:bilingual,options:{A:correct,B,C,D},order:++order});
+    if(seen.has(question))continue;
+    const q=await addDoc(collection(db,"tests",found.id,"questions"),{question,options:{A:correct,B,C,D},order:++order});
     await setDoc(doc(db,"tests",found.id,"answerKeys",q.id),{correct:"A",explanation:"सही उत्तर: "+correct});
-    seen.add(bilingual);added++;subjectAdded++;
+    seen.add(question);added++;subjectAdded++;
    }
-   await setDoc(doc(db,"tests",found.id),{totalQuestions:order,duration:70,published:true,description:"Original Arts stream practice set; question prompts currently in Hindi. Not an official BSEB paper."},{merge:true});
-   done++;
-   status.textContent=done+"/"+subjects.length+" Arts subjects processed · "+subject+" · "+order+" total ("+subjectAdded+" added)";
+   if(order<70)throw new Error(subject+" has only "+order+" unique questions; 70 not reached.");
+   await setDoc(doc(db,"tests",found.id),{totalQuestions:70,duration:70,published:true,description:"Original Arts stream practice set; question prompts currently in Hindi. Not an official BSEB paper."},{merge:true});
+   done++;status.textContent=subject+" 70/70 ("+subjectAdded+" added).";
   }
-  status.textContent="Arts batches 1–3 uploaded: "+done+" subjects processed; "+added+" questions added. Each matching Arts test is topped up to a maximum of 70 questions.";
-  await loadAdminTests();
- }catch(e){
-  status.textContent="Arts batch stopped after "+done+"/"+subjects.length+": "+e.message;
-  await loadAdminTests();
- }
+  status.textContent="Arts complete: all subjects are 70/70. No further upload required.";
+  panel?.classList.add("hidden");await loadAdminTests();
+ }catch(e){status.textContent="Arts import stopped: "+e.message;await loadAdminTests();}
 }
 
 
 async function importVocational70(){
- const status=$("completeVocationalStatus");
+ const panel=$("vocationalImportPanel"),status=$("completeVocationalStatus");
  if(!status)return;
  const subjects=["Computer Science","Multimedia & Web Technology"];
  const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
- let done=0,added=0;
  try{
-  for(const subject of subjects){
-   status.textContent="Checking "+subject+"…";
-   const all=await getDocs(collection(db,"tests"));
+  const all=await getDocs(collection(db,"tests"));
+  const matches=subjects.map(subject=>{
    const title="BSEB 2027 Pattern Practice – "+subject;
    let found=all.docs.find(d=>d.data().title===title);
    if(!found)found=all.docs.find(d=>norm(d.data().subject)===norm(subject)&&norm(d.data().title).includes("bseb2027patternpractice"));
-   let ref;
+   return {subject,found};
+  });
+  const counts=await Promise.all(matches.map(async x=>({subject:x.subject,n:x.found?(await getDocs(collection(db,"tests",x.found.id,"questions"))).size:0})));
+  if(counts.every(x=>x.n>=70)){
+   status.textContent="Vocational complete — Computer Science and Multimedia are both 70/70. No upload run.";
+   panel?.classList.add("hidden");return;
+  }
+  if(panel)panel.classList.remove("hidden");
+  let done=0,added=0;
+  for(const item of matches){
+   const subject=item.subject;let found=item.found,ref;
    if(found)ref=found.ref;
    else{
-    ref=await addDoc(collection(db,"tests"),{title,subject,duration:70,description:"70-question original bilingual Vocational practice test. Not an official BSEB paper.",published:false,totalQuestions:0,sourceNote:"Original practice questions; not copied from or endorsed by BSEB.",createdAt:serverTimestamp()});
+    ref=await addDoc(collection(db,"tests"),{title:"BSEB 2027 Pattern Practice – "+subject,subject,duration:70,description:"70-question original bilingual Vocational practice test. Not an official BSEB paper.",published:false,totalQuestions:0,sourceNote:"Original practice questions; not copied from or endorsed by BSEB.",createdAt:serverTimestamp()});
     found={id:ref.id,ref};
    }
-   const qs=await getDocs(collection(db,"tests",found.id,"questions"));
-   let order=qs.size;
-   if(order>=70){done++;status.textContent=subject+" already complete: "+order+"/70 — skipped.";continue;}
+   const qs=await getDocs(collection(db,"tests",found.id,"questions"));let order=qs.size;
+   if(order>=70){done++;continue;}
    const seen=new Set(qs.docs.map(d=>String(d.data().question||"").trim()));
    const starter=bsebStarterBank.find(x=>x.subject===subject)?.items||[];
    const extra=bsebExtraBank.find(x=>x[0]===subject)?.[1]||[];
    const next=bsebBatchNext.find(x=>x[0]===subject)?.[1]||[];
-   const bank=vocational70Bank[subject]||[];
    let subjectAdded=0;
-   for(const item of [...starter,...extra,...next,...bank]){
+   for(const item of [...starter,...extra,...next,...(vocational70Bank[subject]||[])]){
     if(order>=70)break;
     const [en,hi,A,B,C,D,correct,explanation]=item;
     if(!en||!hi||!A||!B||!C||!D||!correct)continue;
-    const question=en+"\\n"+hi;
-    if(seen.has(question))continue;
+    const question=en+"\\n"+hi;if(seen.has(question))continue;
     const q=await addDoc(collection(db,"tests",found.id,"questions"),{question,options:{A,B,C,D},order:++order});
     await setDoc(doc(db,"tests",found.id,"answerKeys",q.id),{correct,explanation:explanation||""});
     seen.add(question);added++;subjectAdded++;
-    if(subjectAdded%10===0)status.textContent=subject+" upload: "+order+"/70…";
    }
-   if(order<70)throw new Error(subject+" has only "+order+" unique questions available; 70 not reached.");
+   if(order<70)throw new Error(subject+" has only "+order+" unique questions; 70 not reached.");
    await setDoc(doc(db,"tests",found.id),{totalQuestions:70,duration:70,published:true,description:"70-question original bilingual Vocational practice test. Not an official BSEB paper."},{merge:true});
-   done++;
-   status.textContent=done+"/2 Vocational subjects completed · "+subject+" 70/70 ("+subjectAdded+" added).";
+   done++;status.textContent=subject+" 70/70 ("+subjectAdded+" added).";
   }
-  status.textContent="Vocational complete: Computer Science and Multimedia & Web Technology are both 70/70. Existing Agriculture, Accountancy and Business Studies tests are reused.";
-  await loadAdminTests();
- }catch(e){
-  status.textContent="Vocational import stopped after "+done+"/2 subjects: "+e.message;
-  await loadAdminTests();
- }
+  status.textContent="Vocational complete: both subjects are 70/70. No further upload required.";
+  panel?.classList.add("hidden");await loadAdminTests();
+ }catch(e){status.textContent="Vocational import stopped: "+e.message;await loadAdminTests();}
 }

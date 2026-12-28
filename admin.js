@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, addDoc, serverTimestamp, getDocs, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, addDoc, serverTimestamp, getDocs, deleteDoc, query, where, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",
@@ -49,10 +49,11 @@ $("addQuestion").onclick = async () => {
   if (!question || Object.values(opts).some(v => !v)) { $("questionStatus").textContent = "Fill the question and all four options."; return; }
   $("addQuestion").disabled = true;
   try {
-    const qref = await addDoc(collection(db,"tests",activeTestId,"questions"), { question, options: opts, correct: $("correct").value, order: count + 1 });
+    const qref = await addDoc(collection(db,"tests",activeTestId,"questions"), { question, options: opts, order: count + 1 });
+    await setDoc(doc(db,"tests",activeTestId,"answerKeys",qref.id), { correct: $("correct").value, explanation: $("explanation").value.trim() });
     count++;
     await setDoc(doc(db,"tests",activeTestId), { totalQuestions: count }, { merge: true });
-    $("question").value = ""; ["a","b","c","d"].forEach(id => $(id).value = "");
+    $("question").value = ""; $("explanation").value = ""; ["a","b","c","d"].forEach(id => $(id).value = "");
     $("questionCount").textContent = count + " questions added";
     $("questionStatus").textContent = "Question saved.";
   } catch(e) { $("questionStatus").textContent = "Save failed: " + e.message; }
@@ -93,7 +94,33 @@ $("adminTestList")?.addEventListener("click",async e=>{
 
 
 const nounQuestions=[["A noun names a","person place thing or idea","action only","quality only","number only","A"],["Which is a noun?","quickly","honesty","beautiful","run","B"],["Identify the proper noun","city","river","India","country","C"],["Which is a common noun?","Riya","Delhi","Monday","teacher","D"],["Which is an abstract noun?","table","bravery","apple","horse","B"],["Which is a collective noun?","team","player","ball","pencil","A"],["Which is a material noun?","gold","ring","jeweller","shine","A"],["Which is a concrete noun?","freedom","wisdom","chair","kindness","C"],["Which is a proper noun?","mountain","Ganga","ocean","village","B"],["Which is an abstract noun?","child","childhood","toy","school","B"],["A group of soldiers is an","army","crowd","fleet","herd","A"],["A group of ships is a","pack","fleet","bunch","swarm","B"],["Which is countable?","water","rice","book","milk","C"],["Which is uncountable?","pen","chair","advice","coin","C"],["Plural of child","childs","children","childes","childrens","B"],["Plural of mouse","mouses","mice","mouse","mices","B"],["Plural of tooth","tooths","teeth","toothes","toothes","B"],["Plural of leaf","leafs","leaves","leafes","leavs","B"],["Plural of woman","womans","women","womens","womanes","B"],["Plural of criterion","criterions","criteria","criterias","criterion","B"],["Plural of phenomenon","phenomenons","phenomena","phenomenas","phenomenon","B"],["Same singular and plural form","sheep","child","man","tooth","A"],["Plural of analysis","analysises","analyses","analysis","analysies","B"],["Plural of ox","oxes","oxen","oxens","oxs","B"],["Plural of deer","deers","deer","deeres","deeren","B"],["Correct possessive for one girl","girls book","girl's book","girls' book","girls's book","B"],["Correct possessive for several students","student's room","students room","students' room","students's room","C"],["Noun form of kind","kindly","kindness","kinder","kindful","B"],["Noun form of decide","decisive","decision","decidingly","decided","B"],["Noun form of strong","strongly","strength","stronger","strongness","B"],["A person who teaches is a","teach","teaching","teacher","teachable","C"],["Noun in 'The baby is sleeping'","the","baby","is","sleeping","B"],["Nouns in 'Ravi reads a book'","Ravi and book","reads and book","Ravi and reads","a and book","A"],["Which is NOT a noun?","happiness","friendship","carefully","beauty","C"],["Which is a proper noun?","January","month","season","year","A"],["Collective noun for cattle","herd","bouquet","fleet","bunch","A"],["Collective noun for bees","flock","swarm","pack","team","B"],["Collective noun for flowers","bouquet","fleet","herd","pride","A"],["Which noun names a quality?","honesty","pencil","garden","doctor","A"],["Which noun names a place?","London","happiness","gold","wisdom","A"],["Which noun names a thing?","courage","bottle","anger","kindness","B"],["Choose the correct sentence","She gave me many advices","She gave me some advice","She gave me an advice","She gave me an advices","B"],["Choose the correct sentence","The news are good","The news is good","The news were good informations","A news is good","B"],["Choose the correct sentence","I need some information","I need an information","I need many informations","I need informations","A"],["Which noun is uncountable?","furniture","chair","desk","cupboard","A"],["Which noun is countable?","sugar","sand","bottle","oil","C"],["Plural of man","mans","men","mens","manes","B"],["Plural of basis","basises","bases","basies","basis","B"],["Which is a compound noun?","toothbrush","quickly","beautiful","honest","A"],["Noun formed from an adjective","darkness","darkly","darken","dark","A"],["Noun formed from a verb","arrival","arrive","arriving","arrived","A"],["In 'The rich should help the poor', rich is used as","verb","adjective used as a noun","adverb","preposition","B"],["Which sentence has an abstract noun?","The dog barked","Her kindness impressed us","The boy kicked the ball","Birds are flying","B"],["Which sentence has a proper noun?","My brother is tall","We visited Mumbai","The river is wide","A girl is singing","B"],["Which is a collective noun?","audience","singer","stage","song","A"],["Which is a material noun?","cotton","shirt","tailor","wear","A"],["Plural of wife","wifes","wives","wifes'","wivies","B"],["Plural of potato","potatos","potatoes","potatoies","potato's","B"],["Plural of city","citys","cities","cityes","citis","B"],["Choose the correct sentence","These scissors are sharp","This scissors is sharp","These scissor are sharp","This scissor are sharp","A"]];
-$("importNoun")?.addEventListener("click", async () => {
+
+$("secureAnswers")?.addEventListener("click", async () => {
+ const btn=$("secureAnswers"), status=$("securityStatus");
+ if(!confirm("Move all existing correct answers from public questions into private answer keys?")) return;
+ btn.disabled=true; status.textContent="Securing existing tests…";
+ let moved=0;
+ try {
+  const allTests=await getDocs(collection(db,"tests"));
+  for(const test of allTests.docs) {
+   const qs=await getDocs(collection(db,"tests",test.id,"questions"));
+   for(const q of qs.docs) {
+    const data=q.data();
+    if(data.correct) {
+     await setDoc(doc(db,"tests",test.id,"answerKeys",q.id),{
+      correct:data.correct,
+      explanation:data.explanation || "This explanation is not yet customized. Review the grammar rule tested by this question."
+     },{merge:true});
+     await updateDoc(q.ref,{correct:deleteField(),explanation:deleteField()});
+     moved++;
+    }
+   }
+  }
+  status.textContent="Completed. "+moved+" existing answers secured.";
+ } catch(e) { status.textContent="Stopped after "+moved+" questions: "+e.message+" Please run again to continue."; }
+ finally { btn.disabled=false; }
+});
+\n$("importNoun")?.addEventListener("click", async () => {
  const btn=$("importNoun"), status=$("importNounStatus");
  btn.disabled=true; status.textContent="Starting import…";
  status.textContent="Creating test and importing 60 questions…";
@@ -101,7 +128,8 @@ $("importNoun")?.addEventListener("click", async () => {
   const testRef=await addDoc(collection(db,"tests"),{title:"English Grammar – Noun (60 MCQs)",subject:"English",duration:30,description:"Noun types, usage, plurals and possessives.",published:false,totalQuestions:0,createdAt:serverTimestamp()});
   for(let i=0;i<nounQuestions.length;i++){
    const [question,A,B,C,D,correct]=nounQuestions[i];
-   await addDoc(collection(db,"tests",testRef.id,"questions"),{question,options:{A,B,C,D},correct,order:i+1});
+   const qref = await addDoc(collection(db,"tests",testRef.id,"questions"),{question,options:{A,B,C,D},order:i+1});
+   await setDoc(doc(db,"tests",testRef.id,"answerKeys",qref.id),{correct,explanation:"This question checks the noun rule or grammatical form stated in the question. The correct option is the one that follows standard English usage."});
    if((i+1)%10===0) status.textContent="Imported "+(i+1)+"/60 questions…";
   }
   await setDoc(doc(db,"tests",testRef.id),{totalQuestions:60,published:true},{merge:true});

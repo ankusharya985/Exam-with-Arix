@@ -6,7 +6,7 @@ import { bsebExtraBank } from "./bseb-extra-bank.js";
 import { bsebBatch20 } from "./bseb-batch20.js";
 import { bsebBatchNext } from "./bseb-batch-next.js";
 import { bsebScience70Batch } from "./bseb-science-70-batch.js";
-import { bsebAgriculture70 } from "./bseb-agriculture-70.js";
+import { bsebAgriculture70 } from "./bseb-agriculture-70.js?v=2";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",

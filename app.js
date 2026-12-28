@@ -130,8 +130,11 @@ async function loadTests() {
 
 function renderTests() {
   const allowed = subjectsForStream(selectedStream);
-  const visible = tests.filter(item => allowed.includes(item.subject) && (subject === "All" || item.subject === subject) && (!selectedCategory || [item.category,item.section,item.sectionName].some(value => String(value || "").toLowerCase() === selectedCategory.toLowerCase())) && (!selectedTopic || [item.topic,item.topicName,item.grammarTopic,item.chapterName,item.chapter].some(value => String(value || "").toLowerCase() === selectedTopic.toLowerCase())));
-  showMessage("testCount", visible.length + (visible.length === 1 ? " test" : " tests"));
+  const subjectTests = tests.filter(item => allowed.includes(item.subject) && (subject === "All" || item.subject === subject) && (!selectedCategory || [item.category,item.section,item.sectionName].some(value => String(value || "").toLowerCase() === selectedCategory.toLowerCase())));
+  const topicTests = selectedTopic ? subjectTests.filter(item => [item.topic,item.topicName,item.grammarTopic,item.chapterName,item.chapter].some(value => String(value || "").toLowerCase() === selectedTopic.toLowerCase())) : subjectTests;
+  // Older published tests may not have chapter/topic metadata. Never hide those existing MCQs just because a topic filter has no tagged matches.
+  const visible = selectedTopic && topicTests.length ? topicTests : subjectTests;
+  showMessage("testCount", visible.length + (visible.length === 1 ? " test" : " tests") + (selectedTopic && !topicTests.length && subjectTests.length ? " · showing subject tests until topic-specific tests are added" : ""));
   $("testGrid").innerHTML = visible.map(item =>
     '<article class="test-card"><span class="tag">' + escapeHtml(item.subject) +
     '</span><h3>' + escapeHtml(item.title) + '</h3><p>' +

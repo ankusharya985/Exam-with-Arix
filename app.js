@@ -81,12 +81,40 @@ onAuthStateChanged(auth, signedInUser => {
   else $("myResults").innerHTML = '<p class="muted">Sign in to view your results.</p>';
 });
 
-$("subjectFilters").addEventListener("click", event => {
-  const button = event.target.closest("[data-subject]");
-  if (!button) return;
-  subject = button.dataset.subject;
-  $("subjectFilters").querySelectorAll(".filter").forEach(item => item.classList.toggle("active", item === button));
-  renderTests();
+const STREAM_SUBJECTS = {
+ Science:["Physics","Chemistry","Biology","Mathematics","Agriculture"],
+ Commerce:["Accountancy","Business Studies","Entrepreneurship","Economics","Mathematics"],
+ Arts:["Philosophy","History","Political Science","Geography","Psychology","Sociology","Economics","Home Science","Music","Yoga & Physical Education"],
+ Vocational:["Computer Science","Multimedia & Web Technology","Agriculture","Accountancy","Business Studies"]
+};
+const COMMON_LANGUAGES=["English","Hindi","Urdu","Maithili","Sanskrit","Prakrit","Magahi","Bhojpuri","Arabic","Persian","Pali","Bangla"];
+let selectedStream=localStorage.getItem("arixSelectedStream")||"";
+function subjectsForStream(stream){
+ return [...new Set([...(STREAM_SUBJECTS[stream]||[]),...COMMON_LANGUAGES])];
+}
+function chooseStream(stream){
+ if(!STREAM_SUBJECTS[stream])return;
+ selectedStream=stream;
+ localStorage.setItem("arixSelectedStream",stream);
+ $("streamOptions").querySelectorAll("[data-stream]").forEach(b=>b.classList.toggle("active",b.dataset.stream===stream));
+ $("tests").classList.remove("hidden");
+ $("modelPapers").classList.remove("hidden");
+ $("subjectFilters").innerHTML='<button class="filter active" data-subject="All">All '+stream+' subjects</button>'+subjectsForStream(stream).map(s=>'<button class="filter" data-subject="'+escapeHtml(s)+'">'+escapeHtml(s)+'</button>').join("");
+ subject="All";
+ renderTests();
+ document.dispatchEvent(new CustomEvent("arix-stream-changed",{detail:{stream,subjects:subjectsForStream(stream)}}));
+}
+$("streamOptions").addEventListener("click",event=>{
+ const button=event.target.closest("[data-stream]");
+ if(button)chooseStream(button.dataset.stream);
+});
+if(selectedStream&&STREAM_SUBJECTS[selectedStream])chooseStream(selectedStream);
+$("subjectFilters").addEventListener("click",event=>{
+ const button=event.target.closest("[data-subject]");
+ if(!button)return;
+ subject=button.dataset.subject;
+ $("subjectFilters").querySelectorAll(".filter").forEach(item=>item.classList.toggle("active",item===button));
+ renderTests();
 });
 
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -107,7 +135,8 @@ async function loadTests() {
 }
 
 function renderTests() {
-  const visible = tests.filter(item => subject === "All" || item.subject === subject);
+  const allowed = selectedStream ? subjectsForStream(selectedStream) : [];
+  const visible = tests.filter(item => allowed.includes(item.subject) && (subject === "All" || item.subject === subject));
   showMessage("testCount", visible.length + (visible.length === 1 ? " test" : " tests"));
   $("testGrid").innerHTML = visible.map(item =>
     '<article class="test-card"><span class="tag">' + escapeHtml(item.subject) +

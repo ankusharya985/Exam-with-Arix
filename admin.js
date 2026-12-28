@@ -11,6 +11,7 @@ import { commerce70Bank } from "./commerce-70-batch.js?v=1";
 import { artsBatch1 } from "./arts-batch-1.js?v=1";
 import { artsBatch2 } from "./arts-batch-2.js?v=1";
 import { artsBatch3 } from "./arts-batch-3.js?v=1";
+import { vocational70Bank } from "./vocational-70-batch.js?v=1";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",
@@ -54,7 +55,7 @@ $("logout").onclick = () => signOut(auth);
 onAuthStateChanged(auth, async user => {
   if (!user) { $("loginPanel").classList.remove("hidden"); $("dashboard").classList.add("hidden"); return; }
   if (user.uid !== ADMIN_UID) { $("loginStatus").textContent = "This account is not authorized as admin."; signOut(auth); return; }
-  $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); await loadAdminTests(); await refreshScienceImportPanel(); if(!$("bsebImportPanel")?.classList.contains("hidden")) $("completeScience70")?.click(); await importCommerce70(); await importArtsBatch1();
+  $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); await loadAdminTests(); await refreshScienceImportPanel(); if(!$("bsebImportPanel")?.classList.contains("hidden")) $("completeScience70")?.click(); await importCommerce70(); await importArtsBatch1(); await importVocational70();
 });
 $("createTest").onclick = async () => {
   const title = $("title").value.trim();
@@ -471,6 +472,59 @@ async function importArtsBatch1(){
   await loadAdminTests();
  }catch(e){
   status.textContent="Arts batch stopped after "+done+"/"+subjects.length+": "+e.message;
+  await loadAdminTests();
+ }
+}
+
+
+async function importVocational70(){
+ const status=$("completeVocationalStatus");
+ if(!status)return;
+ const subjects=["Computer Science","Multimedia & Web Technology"];
+ const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+ let done=0,added=0;
+ try{
+  for(const subject of subjects){
+   status.textContent="Checking "+subject+"…";
+   const all=await getDocs(collection(db,"tests"));
+   const title="BSEB 2027 Pattern Practice – "+subject;
+   let found=all.docs.find(d=>d.data().title===title);
+   if(!found)found=all.docs.find(d=>norm(d.data().subject)===norm(subject)&&norm(d.data().title).includes("bseb2027patternpractice"));
+   let ref;
+   if(found)ref=found.ref;
+   else{
+    ref=await addDoc(collection(db,"tests"),{title,subject,duration:70,description:"70-question original bilingual Vocational practice test. Not an official BSEB paper.",published:false,totalQuestions:0,sourceNote:"Original practice questions; not copied from or endorsed by BSEB.",createdAt:serverTimestamp()});
+    found={id:ref.id,ref};
+   }
+   const qs=await getDocs(collection(db,"tests",found.id,"questions"));
+   let order=qs.size;
+   if(order>=70){done++;status.textContent=subject+" already complete: "+order+"/70 — skipped.";continue;}
+   const seen=new Set(qs.docs.map(d=>String(d.data().question||"").trim()));
+   const starter=bsebStarterBank.find(x=>x.subject===subject)?.items||[];
+   const extra=bsebExtraBank.find(x=>x[0]===subject)?.[1]||[];
+   const next=bsebBatchNext.find(x=>x[0]===subject)?.[1]||[];
+   const bank=vocational70Bank[subject]||[];
+   let subjectAdded=0;
+   for(const item of [...starter,...extra,...next,...bank]){
+    if(order>=70)break;
+    const [en,hi,A,B,C,D,correct,explanation]=item;
+    if(!en||!hi||!A||!B||!C||!D||!correct)continue;
+    const question=en+"\\n"+hi;
+    if(seen.has(question))continue;
+    const q=await addDoc(collection(db,"tests",found.id,"questions"),{question,options:{A,B,C,D},order:++order});
+    await setDoc(doc(db,"tests",found.id,"answerKeys",q.id),{correct,explanation:explanation||""});
+    seen.add(question);added++;subjectAdded++;
+    if(subjectAdded%10===0)status.textContent=subject+" upload: "+order+"/70…";
+   }
+   if(order<70)throw new Error(subject+" has only "+order+" unique questions available; 70 not reached.");
+   await setDoc(doc(db,"tests",found.id),{totalQuestions:70,duration:70,published:true,description:"70-question original bilingual Vocational practice test. Not an official BSEB paper."},{merge:true});
+   done++;
+   status.textContent=done+"/2 Vocational subjects completed · "+subject+" 70/70 ("+subjectAdded+" added).";
+  }
+  status.textContent="Vocational complete: Computer Science and Multimedia & Web Technology are both 70/70. Existing Agriculture, Accountancy and Business Studies tests are reused.";
+  await loadAdminTests();
+ }catch(e){
+  status.textContent="Vocational import stopped after "+done+"/2 subjects: "+e.message;
   await loadAdminTests();
  }
 }

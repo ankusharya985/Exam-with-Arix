@@ -410,7 +410,7 @@ $("completeScience70")?.addEventListener("click", async()=>{
     // The science batch stores seven fields; its correct answer is option A.
     if(item.length===7){correct="A";explanation=item[6];}
     if(!en||!hi||!A||!B||!C||!D||!correct)continue;
-    const question=en+"\\n"+hi;
+    const question=en+"\n"+hi;
     if(existing.has(question))continue;
     const q=await addDoc(collection(db,"tests",found.id,"questions"),{
      question,options:{A,B,C,D},order:++order

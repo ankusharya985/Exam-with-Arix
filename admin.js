@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, addDoc, serverTimestamp, getDocs, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",
@@ -24,7 +24,7 @@ $("logout").onclick = () => signOut(auth);
 onAuthStateChanged(auth, user => {
   if (!user) { $("loginPanel").classList.remove("hidden"); $("dashboard").classList.add("hidden"); return; }
   if (user.uid !== ADMIN_UID) { $("loginStatus").textContent = "This account is not authorized as admin."; signOut(auth); return; }
-  $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden");
+  $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); await loadAdminTests();
 });
 $("createTest").onclick = async () => {
   const title = $("title").value.trim();
@@ -39,7 +39,7 @@ $("createTest").onclick = async () => {
     $("activeTestLabel").textContent = "Editing: " + title;
     $("questionCount").textContent = "0 questions added";
     $("questionPanel").classList.remove("hidden");
-    $("testStatus").textContent = "Test created. Add questions below.";
+    $("testStatus").textContent = "Test created. Add questions below."; await loadAdminTests();
   } catch(e) { $("testStatus").textContent = "Could not create test: " + e.message; }
   finally { $("createTest").disabled = false; }
 };
@@ -64,6 +64,29 @@ $("publish").onclick = async () => {
   try {
     await setDoc(doc(db,"tests",activeTestId), { published: true }, { merge: true });
     $("questionStatus").textContent = "Test published. It is now visible on the home page.";
-    activeTestId = null;
+    activeTestId = null; await loadAdminTests();
   } catch(e) { $("questionStatus").textContent = "Publish failed: " + e.message; }
 };
+async function loadAdminTests(){
+ const host=$("adminTestList"); if(!host)return; host.innerHTML='<p class="muted">Loading…</p>';
+ try{const snap=await getDocs(collection(db,"tests"));if(snap.empty){host.innerHTML='<p class="muted">No tests yet.</p>';return;}
+ host.innerHTML=snap.docs.map(d=>{const t=d.data();return '<div class="admin-test-row"><div><strong>'+safe(t.title||"Untitled test")+'</strong><small>'+safe(t.subject||"")+' · '+(t.published?"Published":"Draft")+' · '+(Number(t.totalQuestions)||0)+' questions</small></div><button class="btn btn-danger btn-small delete-test" data-id="'+d.id+'" data-title="'+safe(t.title||"this test")+'">Delete test</button></div>';}).join("");
+ }catch(e){host.innerHTML='<p class="muted">Could not load: '+safe(e.message)+'</p>';}
+}
+function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("refreshTests")?.addEventListener("click",loadAdminTests);
+$("adminTestList")?.addEventListener("click",async e=>{
+ const b=e.target.closest(".delete-test");if(!b)return;const id=b.dataset.id,title=b.dataset.title;
+ if(!confirm('Permanently delete "'+title+'", all its questions and saved scores?'))return;
+ b.disabled=true;$("deleteStatus").textContent="Deleting…";
+ try{
+  const groups=[
+   await getDocs(collection(db,"tests",id,"questions")),
+   await getDocs(collection(db,"tests",id,"answerKeys")),
+   await getDocs(query(collection(db,"attempts"),where("testId","==",id))),
+   await getDocs(query(collection(db,"leaderboard"),where("testId","==",id)))
+  ];
+  for(const g of groups)for(const d of g.docs)await deleteDoc(d.ref);
+  await deleteDoc(doc(db,"tests",id));$("deleteStatus").textContent="Deleted: "+title;await loadAdminTests();
+ }catch(err){$("deleteStatus").textContent="Delete failed: "+err.message;b.disabled=false;}
+});

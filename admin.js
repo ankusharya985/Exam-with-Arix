@@ -49,8 +49,7 @@ $("addQuestion").onclick = async () => {
   if (!question || Object.values(opts).some(v => !v)) { $("questionStatus").textContent = "Fill the question and all four options."; return; }
   $("addQuestion").disabled = true;
   try {
-    const qref = await addDoc(collection(db,"tests",activeTestId,"questions"), { question, options: opts, order: count + 1 });
-    await setDoc(doc(db,"tests",activeTestId,"answerKeys",qref.id), { correct: $("correct").value });
+    const qref = await addDoc(collection(db,"tests",activeTestId,"questions"), { question, options: opts, correct: $("correct").value, order: count + 1 });
     count++;
     await setDoc(doc(db,"tests",activeTestId), { totalQuestions: count }, { merge: true });
     $("question").value = ""; ["a","b","c","d"].forEach(id => $(id).value = "");

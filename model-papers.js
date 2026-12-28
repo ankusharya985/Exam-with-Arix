@@ -6,7 +6,7 @@ let paperCategory = "All";
 function renderModelPapers(){
  const term=(paperSearch?.value||"").trim().toLowerCase();
  const shown=MODEL_PAPERS.filter(([name,code,category])=>
-  (paperCategory==="All"||category===paperCategory) &&
+  (paperCategory==="All"||category.split(" / ").includes(paperCategory)||(paperCategory==="Languages"&&category==="Language")) &&
   (name.toLowerCase().includes(term)||code.toLowerCase().includes(term)||category.toLowerCase().includes(term))
  );
  paperGrid.innerHTML=shown.map(([name,code,category,url])=>

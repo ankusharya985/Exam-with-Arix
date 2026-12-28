@@ -4,6 +4,7 @@ import { getFirestore, collection, doc, setDoc, addDoc, serverTimestamp, getDocs
 import { bsebStarterBank } from "./bseb-starter-bank.js";
 import { bsebExtraBank } from "./bseb-extra-bank.js";
 import { bsebBatch20 } from "./bseb-batch20.js";
+import { bsebBatchNext } from "./bseb-batch-next.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",
@@ -236,6 +237,36 @@ $("importCore20")?.addEventListener("click", async()=>{
    done++;status.textContent=done+"/5 subjects · "+added+" new questions added";
   }
   status.textContent="Complete: "+done+" core subjects now have 20 questions each ("+added+" added).";
+  await loadAdminTests();
+ }catch(e){status.textContent="Stopped after "+done+" subjects: "+e.message;await loadAdminTests();}
+ finally{btn.disabled=false;}
+});
+
+
+$("importNextBatch")?.addEventListener("click", async()=>{
+ const btn=$("importNextBatch"),status=$("importNextBatchStatus");
+ if(!confirm("Add 5 bilingual questions to each of the remaining 28 subjects? Existing questions will be skipped."))return;
+ btn.disabled=true;let done=0,added=0;
+ try{
+  for(const [subject,items] of bsebBatchNext){
+   const title="BSEB 2027 Pattern Practice – "+subject;
+   const found=await getDocs(query(collection(db,"tests"),where("title","==",title)));
+   if(found.empty)throw new Error("Test not found: "+subject+". First import the 33-subject batch.");
+   const testRef=found.docs[0].ref;
+   const qs=await getDocs(collection(db,"tests",testRef.id,"questions"));
+   const existing=new Set(qs.docs.map(d=>d.data().question));
+   let order=qs.size;
+   for(const [en,hi,A,B,C,D,correct,explanation] of items){
+    const question=en+"\n"+hi;
+    if(existing.has(question))continue;
+    const q=await addDoc(collection(db,"tests",testRef.id,"questions"),{question,options:{A,B,C,D},order:++order});
+    await setDoc(doc(db,"tests",testRef.id,"answerKeys",q.id),{correct,explanation});
+    existing.add(question);added++;
+   }
+   await setDoc(doc(db,"tests",testRef.id),{totalQuestions:order,published:true,description:"Bilingual original BSEB-pattern practice questions; not an official BSEB paper."},{merge:true});
+   done++;status.textContent=done+"/28 subjects processed · "+added+" added";
+  }
+  status.textContent="Batch complete: "+done+" subjects processed; "+added+" new questions added.";
   await loadAdminTests();
  }catch(e){status.textContent="Stopped after "+done+" subjects: "+e.message;await loadAdminTests();}
  finally{btn.disabled=false;}

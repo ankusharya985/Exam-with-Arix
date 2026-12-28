@@ -2,6 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, doc, setDoc, addDoc, serverTimestamp, getDocs, deleteDoc, query, where, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { bsebStarterBank } from "./bseb-starter-bank.js";
+import { bsebExtraBank } from "./bseb-extra-bank.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",
@@ -171,4 +172,40 @@ $("importBsebBank")?.addEventListener("click", async () => {
   await loadAdminTests();
  } catch(e) { status.textContent="Import stopped: "+e.message+" · "+made+" tests published so far."; await loadAdminTests(); }
  finally { btn.disabled=false; }
+});
+
+
+$("importBsebBatch")?.addEventListener("click", async () => {
+ const btn=$("importBsebBatch"), status=$("importBsebBatchStatus");
+ if(!confirm("Add the bilingual practice batch to all 33 subject tests? This adds new questions and keeps existing tests.")) return;
+ btn.disabled=true;let added=0,subjectsDone=0;
+ try{
+  for(const pack of bsebStarterBank){
+   const title="BSEB 2027 Pattern Practice – "+pack.subject;
+   const found=await getDocs(query(collection(db,"tests"),where("title","==",title)));
+   let testRef;
+   if(found.empty){
+    testRef=await addDoc(collection(db,"tests"),{title,subject:pack.subject==="Mathematics (Alternative Code)"?"Mathematics":pack.subject,duration:30,description:"Bilingual practice questions based on BSEB-level concepts. Original practice set, not an official paper.",published:false,totalQuestions:0,createdAt:serverTimestamp()});
+   }else testRef=found.docs[0].ref;
+   const qs=await getDocs(collection(db,"tests",testRef.id,"questions"));
+   const existing=new Set(qs.docs.map(d=>d.data().question));
+   const extra=bsebExtraBank.find(x=>x[0]===pack.subject)?.[1]||[];
+   const all=[...pack.items,...extra];
+   let order=qs.size;
+   for(const item of all){
+    const [en,hi,A,B,C,D,correct,explanation]=item;
+    const question=en+"\n"+hi;
+    if(existing.has(question))continue;
+    const q=await addDoc(collection(db,"tests",testRef.id,"questions"),{question,options:{A,B,C,D},order:++order});
+    await setDoc(doc(db,"tests",testRef.id,"answerKeys",q.id),{correct,explanation});
+    existing.add(question);added++;
+   }
+   await setDoc(doc(db,"tests",testRef.id),{totalQuestions:order,published:true,description:"Bilingual original practice set based on BSEB-level concepts and pattern. Not an official BSEB paper."},{merge:true});
+   subjectsDone++;
+   status.textContent="Processed "+subjectsDone+"/33 subjects · "+added+" questions added…";
+  }
+  status.textContent="Batch complete: "+subjectsDone+" subjects processed; "+added+" new questions added. Current bank: up to 7 questions per subject.";
+  await loadAdminTests();
+ }catch(e){status.textContent="Stopped after "+subjectsDone+" subjects: "+e.message;await loadAdminTests();}
+ finally{btn.disabled=false;}
 });

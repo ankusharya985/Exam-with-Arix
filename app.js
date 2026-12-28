@@ -1,13 +1,247 @@
-import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";import{getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";import{getFirestore,collection,getDocs,query,where,orderBy,limit,doc,setDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-const cfg={apiKey:"AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",authDomain:"exam-with-arix.firebaseapp.com",projectId:"exam-with-arix",storageBucket:"exam-with-arix.firebasestorage.app",messagingSenderId:"359464092126",appId:"1:359464092126:web:cfae30166378ebd0159d4f"};const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);let user=null,signup=false,subject="All",tests=[],test=null,qs=[],answers={},secs=0,tick=null;
-function authOpen(s=false){signup=s;$("authTitle").textContent=s?"Create account":"Sign in";$("authSubmit").textContent=$("authTitle").textContent;$("nameField").hidden=!s;$("nameLabel").hidden=!s;$("nameField").required=s;$("authSwitch").textContent=s?"Already registered? Sign in":"New here? Create an account";$("authDialog").showModal();}
-$("loginButton").onclick=()=>user?signOut(auth):authOpen();$("createAccountButton").onclick=()=>authOpen(true);$("authSwitch").onclick=()=>authOpen(!signup);$("authForm").onsubmit=async e=>{e.preventDefault();try{if(signup){let c=await createUserWithEmailAndPassword(auth,$("emailField").value.trim(),$("passwordField").value);await updateProfile(c.user,{displayName:$("nameField").value.trim()});}else await signInWithEmailAndPassword(auth,$("emailField").value.trim(),$("passwordField").value);$("authDialog").close();}catch(x){$("authMessage").textContent=x.message;}};
-onAuthStateChanged(auth,u=>{user=u;$("loginButton").textContent=u?"Sign out":"Sign in";$("userStatus").textContent=u?"Signed in: "+(u.displayName||u.email):"Sign in to take tests and save results.";});
-$("subjectFilters").onclick=e=>{let b=e.target.closest("[data-subject]");if(!b)return;subject=b.dataset.subject;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));render();};
-const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function load(){try{let s=await getDocs(query(collection(db,"tests"),where("published","==",true),limit(100)));tests=s.docs.map(d=>({id:d.id,...d.data()}));render();}catch(e){$("testGrid").textContent="Tests unavailable: "+e.message;}}
-function render(){let a=tests.filter(t=>subject==="All"||t.subject===subject);$("testCount").textContent=a.length+" tests";$("testGrid").innerHTML=a.map(t=>'<article class="test-card"><span class="tag">'+esc(t.subject)+'</span><h3>'+esc(t.title)+'</h3><p>'+esc(t.description||"Chapter-wise practice")+'</p><p class="muted">'+(+t.duration||30)+' minutes · '+(+t.totalQuestions||0)+' questions</p><button class="btn btn-primary start" data-id="'+t.id+'">Start test →</button></article>').join("")||'<div class="empty-state">No published tests yet.</div>';}
-$("testGrid").onclick=async e=>{let b=e.target.closest(".start");if(!b)return;if(!user){authOpen();return;}try{test=tests.find(t=>t.id===b.dataset.id);let s=await getDocs(query(collection(db,"tests",test.id,"questions"),orderBy("order")));qs=s.docs.map(d=>({id:d.id,...d.data()}));if(!qs.length)throw Error("No questions in this test.");answers={};$("testTitle").textContent=test.title;$("testMeta").textContent=qs.length+" questions";$("questionList").innerHTML=qs.map((q,i)=>'<article class="question-card"><small>QUESTION '+(i+1)+' / '+qs.length+'</small><h3>'+esc(q.question)+'</h3><div class="option-list">'+["A","B","C","D"].map(k=>'<label class="option"><input type="radio" name="q'+i+'" value="'+k+'"><span><b>'+k+'.</b> '+esc(q.options?.[k])+'</span></label>').join("")+'</div></article>').join("");$("questionList").onchange=e=>{if(e.target.matches("input")){answers[qs[+e.target.name.slice(1)].id]=e.target.value;$("progress").textContent=Object.keys(answers).length+" / "+qs.length+" answered";}};$("progress").textContent="0 / "+qs.length+" answered";$("hero").classList.add("hidden");$("tests").classList.add("hidden");$("testArea").classList.remove("hidden");secs=(+test.duration||30)*60;clearInterval(tick);const clock=()=>{$("timer").textContent=Math.floor(secs/60).toString().padStart(2,"0")+":"+Math.max(0,secs%60).toString().padStart(2,"0");};clock();tick=setInterval(()=>{secs--;clock();if(secs<=0)finish(true);},1000);window.scrollTo(0,0);}catch(x){alert(x.message);}};
-async function finish(auto=false){if(!test)return;if(!auto&&!confirm("Submit your test?"))return;clearInterval(tick);$("submitTest").disabled=true;try{let correct=0,wrong=0,unanswered=0;for(const q of qs){const a=answers[q.id];if(!["A","B","C","D"].includes(a))unanswered++;else if(a===q.correct)correct++;else wrong++;}const total=qs.length,percentage=Math.round(correct/total*1000)/10,d={score:correct,total,percentage,correct,wrong,unanswered};const record={uid:user.uid,testId:test.id,testTitle:test.title||"Test",displayName:user.displayName||user.email?.split("@")[0]||"Student",...d,submittedAt:serverTimestamp()};await setDoc(doc(db,"attempts",user.uid+"_"+test.id),record);await setDoc(doc(db,"leaderboard",user.uid+"_"+test.id),record);$("testArea").classList.add("hidden");$("resultArea").classList.remove("hidden");$("resultScore").textContent=d.score+" / "+d.total;$("resultPercent").textContent=d.percentage+"%";$("resultMessage").textContent=d.correct+" correct · "+d.wrong+" incorrect · "+d.unanswered+" unanswered";await board();window.scrollTo(0,0);}catch(x){alert("Submission failed: "+x.message);$("submitTest").disabled=false;}}
-$("submitTest").onclick=()=>finish(false);async function board(){try{let s=await getDocs(query(collection(db,"leaderboard"),orderBy("score","desc"),limit(10)));$("leaderboard").innerHTML=s.docs.map((d,i)=>'<div class="leader-row"><b>#'+(i+1)+' '+esc(d.data().displayName)+'</b><span>'+d.data().score+'/'+d.data().total+' · '+d.data().percentage+'%</span></div>').join("")||"No scores yet";}catch(e){$("leaderboard").textContent="Leaderboard unavailable";}}
-$("backHome").onclick=()=>{test=null;$("resultArea").classList.add("hidden");$("hero").classList.remove("hidden");$("tests").classList.remove("hidden");load();};load();board();
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, getDocs, query, where, orderBy, limit, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",
+  authDomain: "exam-with-arix.firebaseapp.com",
+  projectId: "exam-with-arix",
+  storageBucket: "exam-with-arix.firebasestorage.app",
+  messagingSenderId: "359464092126",
+  appId: "1:359464092126:web:cfae30166378ebd0159d4f"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+let user = null, signup = false, subject = "All", tests = [], currentTest = null;
+let questions = [], answers = {}, secondsLeft = 0, timerId = null, busy = false;
+
+function showMessage(id, message) {
+  const node = $(id);
+  if (node) node.textContent = message || "";
+}
+function openAuth(create = false) {
+  if (user) return;
+  signup = create;
+  $("authTitle").textContent = signup ? "Create account" : "Sign in";
+  $("authSubmit").textContent = signup ? "Create account" : "Sign in";
+  $("nameField").hidden = !signup;
+  $("nameLabel").hidden = !signup;
+  $("nameField").required = signup;
+  $("passwordField").autocomplete = signup ? "new-password" : "current-password";
+  $("authSwitch").textContent = signup ? "Already registered? Sign in" : "New here? Create an account";
+  showMessage("authMessage", "");
+  $("authDialog").showModal();
+}
+$("loginButton").addEventListener("click", async () => {
+  if (user) {
+    try { await signOut(auth); }
+    catch (e) { showMessage("userStatus", "Sign out failed: " + e.message); }
+  } else openAuth(false);
+});
+$("createAccountButton").addEventListener("click", () => openAuth(true));
+$("authSwitch").addEventListener("click", () => openAuth(!signup));
+
+$("authForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = $("authSubmit");
+  button.disabled = true;
+  button.textContent = signup ? "Creating account…" : "Signing in…";
+  showMessage("authMessage", "");
+  try {
+    const email = $("emailField").value.trim();
+    const password = $("passwordField").value;
+    if (signup) {
+      const credential = await createUserWithEmailAndPassword(auth, email, password);
+      const displayName = $("nameField").value.trim();
+      if (displayName) await updateProfile(credential.user, { displayName });
+    } else {
+      await signInWithEmailAndPassword(auth, email, password);
+    }
+    $("authDialog").close();
+    $("authForm").reset();
+  } catch (error) {
+    showMessage("authMessage", error.message || "Authentication failed. Please try again.");
+  } finally {
+    button.disabled = false;
+    button.textContent = signup ? "Create account" : "Sign in";
+  }
+});
+
+onAuthStateChanged(auth, signedInUser => {
+  user = signedInUser;
+  $("loginButton").textContent = user ? "Sign out" : "Sign in";
+  $("createAccountButton").hidden = !!user;
+  showMessage("userStatus", user
+    ? "Signed in as " + (user.displayName || user.email || "Student") + ". You can now attempt tests."
+    : "Sign in to attempt tests and track your scores.");
+});
+
+$("subjectFilters").addEventListener("click", event => {
+  const button = event.target.closest("[data-subject]");
+  if (!button) return;
+  subject = button.dataset.subject;
+  document.querySelectorAll(".filter").forEach(item => item.classList.toggle("active", item === button));
+  renderTests();
+});
+
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+}[char]));
+
+async function loadTests() {
+  const grid = $("testGrid");
+  showMessage("testCount", "Loading tests…");
+  try {
+    const snapshot = await getDocs(query(collection(db, "tests"), where("published", "==", true), limit(100)));
+    tests = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+    renderTests();
+  } catch (error) {
+    grid.textContent = "Tests could not load: " + error.message;
+    showMessage("testCount", "Unavailable");
+  }
+}
+
+function renderTests() {
+  const visible = tests.filter(item => subject === "All" || item.subject === subject);
+  showMessage("testCount", visible.length + (visible.length === 1 ? " test" : " tests"));
+  $("testGrid").innerHTML = visible.map(item =>
+    '<article class="test-card"><span class="tag">' + escapeHtml(item.subject) +
+    '</span><h3>' + escapeHtml(item.title) + '</h3><p>' +
+    escapeHtml(item.description || "Chapter-wise practice") +
+    '</p><p class="muted">' + (Number(item.duration) || 30) + ' minutes · ' +
+    (Number(item.totalQuestions) || 0) +
+    ' questions</p><button class="btn btn-dark start" data-id="' + escapeHtml(item.id) +
+    '">Start test →</button></article>'
+  ).join("") || '<div class="empty-state"><h3>No tests in this subject yet</h3><p>Choose another subject or check back later.</p></div>';
+}
+
+$("testGrid").addEventListener("click", async event => {
+  const button = event.target.closest(".start");
+  if (!button || busy) return;
+  if (!user) { openAuth(false); return; }
+  const selectedTest = tests.find(item => item.id === button.dataset.id);
+  if (!selectedTest) { alert("This test is no longer available. Refresh the page."); return; }
+  busy = true;
+  button.disabled = true;
+  try {
+    const snapshot = await getDocs(query(collection(db, "tests", selectedTest.id, "questions"), orderBy("order")));
+    const loadedQuestions = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+    if (!loadedQuestions.length) throw new Error("No questions have been added to this test yet.");
+    currentTest = selectedTest;
+    questions = loadedQuestions;
+    answers = {};
+    $("testTitle").textContent = currentTest.title || "Practice test";
+    $("testMeta").textContent = questions.length + " questions";
+    $("questionList").innerHTML = questions.map((question, index) =>
+      '<article class="question-card"><small>QUESTION ' + (index + 1) + ' / ' + questions.length +
+      '</small><h3>' + escapeHtml(question.question) + '</h3><div class="option-list">' +
+      ["A", "B", "C", "D"].map(key =>
+        '<label class="option"><input type="radio" name="q' + index + '" value="' + key +
+        '"><span><b>' + key + '.</b> ' + escapeHtml(question.options?.[key]) + '</span></label>'
+      ).join("") + '</div></article>'
+    ).join("");
+    $("questionList").onchange = change => {
+      if (!change.target.matches('input[type="radio"]')) return;
+      const index = Number(change.target.name.slice(1));
+      answers[questions[index].id] = change.target.value;
+      showMessage("progress", Object.keys(answers).length + " / " + questions.length + " answered");
+    };
+    showMessage("progress", "0 / " + questions.length + " answered");
+    $("hero").classList.add("hidden");
+    $("tests").classList.add("hidden");
+    $("resultArea").classList.add("hidden");
+    $("testArea").classList.remove("hidden");
+    secondsLeft = Math.max(1, Number(currentTest.duration) || 30) * 60;
+    clearInterval(timerId);
+    updateClock();
+    timerId = setInterval(() => {
+      secondsLeft--;
+      updateClock();
+      if (secondsLeft <= 0) finishTest(true);
+    }, 1000);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (error) {
+    alert("Could not start test: " + error.message);
+  } finally {
+    busy = false;
+    button.disabled = false;
+  }
+});
+
+function updateClock() {
+  const minutes = Math.floor(Math.max(0, secondsLeft) / 60);
+  const seconds = Math.max(0, secondsLeft) % 60;
+  showMessage("timer", String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0"));
+}
+
+async function finishTest(autoSubmit = false) {
+  if (!currentTest || busy) return;
+  if (!autoSubmit && !confirm("Submit your test now?")) return;
+  busy = true;
+  clearInterval(timerId);
+  $("submitTest").disabled = true;
+  try {
+    let correct = 0, wrong = 0, unanswered = 0;
+    for (const question of questions) {
+      const answer = answers[question.id];
+      if (!["A", "B", "C", "D"].includes(answer)) unanswered++;
+      else if (answer === question.correct) correct++;
+      else wrong++;
+    }
+    const total = questions.length;
+    const percentage = Math.round(correct / total * 1000) / 10;
+    const record = {
+      uid: user.uid,
+      testId: currentTest.id,
+      testTitle: currentTest.title || "Test",
+      displayName: user.displayName || user.email?.split("@")[0] || "Student",
+      score: correct, total, percentage, correct, wrong, unanswered,
+      submittedAt: serverTimestamp()
+    };
+    const attemptId = user.uid + "_" + currentTest.id;
+    await setDoc(doc(db, "attempts", attemptId), record);
+    await setDoc(doc(db, "leaderboard", attemptId), record);
+    $("testArea").classList.add("hidden");
+    $("resultArea").classList.remove("hidden");
+    showMessage("resultScore", correct + " / " + total);
+    showMessage("resultPercent", percentage + "%");
+    showMessage("resultMessage", correct + " correct · " + wrong + " incorrect · " + unanswered + " unanswered");
+    await loadLeaderboard();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (error) {
+    alert("Result could not be saved: " + error.message);
+    $("submitTest").disabled = false;
+  } finally {
+    busy = false;
+  }
+}
+
+$("submitTest").addEventListener("click", () => finishTest(false));
+async function loadLeaderboard() {
+  try {
+    const snapshot = await getDocs(query(collection(db, "leaderboard"), orderBy("score", "desc"), limit(10)));
+    $("leaderboard").innerHTML = snapshot.docs.map((item, index) =>
+      '<div class="leader-row"><b>#' + (index + 1) + ' ' + escapeHtml(item.data().displayName) +
+      '</b><span>' + item.data().score + '/' + item.data().total + ' · ' +
+      item.data().percentage + '%</span></div>'
+    ).join("") || "No scores yet";
+  } catch (error) {
+    $("leaderboard").textContent = "Leaderboard unavailable: " + error.message;
+  }
+}
+
+$("backHome").addEventListener("click", () => {
+  currentTest = null;
+  clearInterval(timerId);
+  $("resultArea").classList.add("hidden");
+  $("hero").classList.remove("hidden");
+  $("tests").classList.remove("hidden");
+  loadTests();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+loadTests();
+loadLeaderboard();

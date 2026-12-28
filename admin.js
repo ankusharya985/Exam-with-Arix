@@ -324,7 +324,7 @@ async function importCommerce70(){
     if(order>=70)break;
     const [en,hi,A,B,C,D,correct,explanation]=item;
     if(!en||!hi||!A||!B||!C||!D||!correct)continue;
-    const question=en+"\\n"+hi;
+    const question=en+"\n"+hi;
     if(existing.has(question))continue;
     const q=await addDoc(collection(db,"tests",found.id,"questions"),{question,options:{A,B,C,D},order:++order});
     await setDoc(doc(db,"tests",found.id,"answerKeys",q.id),{correct,explanation:explanation||""});
@@ -615,7 +615,7 @@ async function importChemistryChapter1(){
    testId=testRef.id;
   }else{testRef=found.docs[0].ref;testId=found.docs[0].id;}
   const snap=await getDocs(collection(db,"tests",testId,"questions"));
-  const clean=q=>String(q||"").trim().replace(/\\s+/g," ").toLowerCase();
+  const clean=q=>String(q||"").trim().replace(/\s+/g," ").toLowerCase();
   const seen=new Set(snap.docs.map(d=>clean(d.data().question)));
   let order=snap.size,added=0;
   for(const [en,hi,A,B,C,D,correct,explanation] of chemistryChapter1Bank){

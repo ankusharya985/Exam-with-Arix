@@ -373,6 +373,7 @@ function renderAnswerReview() {
 }
 
 async function loadLeaderboard() {
+  if(!currentTest)return;
   try {
     const snapshot = await getDocs(query(collection(db, "leaderboard"), where("testId", "==", currentTest.id), limit(100)));
     const ranked = snapshot.docs.map(item=>item.data()).sort((a,b)=>(Number(b.percentage)||0)-(Number(a.percentage)||0)||(Number(b.score)||0)-(Number(a.score)||0)).slice(0,10);
@@ -423,8 +424,6 @@ $("myResults")?.addEventListener("click", async event => {
   if (!button || !user) return;
   const testId = button.dataset.id;
   if (button.dataset.status !== "submitted") {
-    subject = "All";
-    document.querySelectorAll(".filter").forEach(item => item.classList.toggle("active", item.dataset.subject === "All"));
     renderTests();
     const start = $("testGrid").querySelector('.start[data-id="' + testId + '"]');
     if (start) start.click();
@@ -461,5 +460,4 @@ window.addEventListener("beforeunload", () => {
   if (currentTest && user && !busy) saveDraft().catch(() => {});
 });
 loadTests();
-loadLeaderboard();
 loadMyResults();

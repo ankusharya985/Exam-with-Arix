@@ -1,7 +1,16 @@
 rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
-  function admin() { return request.auth != null && request.auth.uid == "pZuqk0oV42UwsquNqOJpIYyL4Y53"; }
+  function admin() {
+   return request.auth != null &&
+    request.auth.uid == "pZuqk0oV42UwsquNqOJpIYyL4Y53";
+  }
+  function submittedOwnAttempt(testId) {
+   return request.auth != null &&
+    exists(/databases/$(database)/documents/attempts/$(request.auth.uid + "_" + testId)) &&
+    get(/databases/$(database)/documents/attempts/$(request.auth.uid + "_" + testId)).data.uid == request.auth.uid &&
+    get(/databases/$(database)/documents/attempts/$(request.auth.uid + "_" + testId)).data.status == "submitted";
+  }
   match /tests/{id} {
    allow read: if admin() || resource.data.published == true;
    allow write: if admin();
@@ -9,16 +18,24 @@ service cloud.firestore {
     allow read: if admin() || get(/databases/$(database)/documents/tests/$(id)).data.published == true;
     allow write: if admin();
    }
-   match /answerKeys/{qid} { allow read, write: if admin(); }
+   match /answerKeys/{qid} {
+    allow read: if admin() || submittedOwnAttempt(id);
+    allow write: if admin();
+   }
   }
   match /attempts/{id} {
-   allow read: if request.auth != null && (resource.data.uid == request.auth.uid || admin());
-   allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid && id == request.auth.uid + "_" + request.resource.data.testId;
+   allow read: if request.auth != null &&
+    (resource.data.uid == request.auth.uid || admin());
+   allow create, update: if request.auth != null &&
+    request.resource.data.uid == request.auth.uid &&
+    id == request.auth.uid + "_" + request.resource.data.testId;
    allow delete: if admin();
   }
   match /leaderboard/{id} {
    allow read: if true;
-   allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid && id == request.auth.uid + "_" + request.resource.data.testId;
+   allow create, update: if request.auth != null &&
+    request.resource.data.uid == request.auth.uid &&
+    id == request.auth.uid + "_" + request.resource.data.testId;
    allow delete: if admin();
   }
  }

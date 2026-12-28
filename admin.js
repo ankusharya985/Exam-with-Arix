@@ -339,15 +339,20 @@ $("completeScience70")?.addEventListener("click", async()=>{
    const earlier=bsebBatch20.find(x=>x[0]===subject)?.[1]||[];
    const science=bsebScience70Batch.find(x=>x[0]===subject)?.[1]||[];
    const allItems=[...starter,...extra,...earlier,...science];
-   for(const [en,hi,A,B,C,D,correct,explanation] of allItems){
+   for(const item of allItems){
     if(order>=70)break;
-    const question=en+"\n"+hi;
+    let [en,hi,A,B,C,D,correct,explanation]=item;
+    // The science batch stores seven fields; its correct answer is option A.
+    if(item.length===7){correct="A";explanation=item[6];}
+    if(!en||!hi||!A||!B||!C||!D||!correct)continue;
+    const question=en+"\\n"+hi;
     if(existing.has(question))continue;
     const q=await addDoc(collection(db,"tests",found.id,"questions"),{
      question,options:{A,B,C,D},order:++order
     });
-    await setDoc(doc(db,"tests",found.id,"answerKeys",q.id),{correct,explanation});
+    await setDoc(doc(db,"tests",found.id,"answerKeys",q.id),{correct,explanation:explanation||""});
     existing.add(question);added++;subjectAdded++;
+    if(subjectAdded%5===0)status.textContent=subject+" upload: "+order+"/70 questions…";
    }
    if(order<70)throw new Error(subject+" has only "+order+" unique questions available; cannot reach 70.");
    await setDoc(doc(db,"tests",found.id),{

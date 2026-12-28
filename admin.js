@@ -21,7 +21,7 @@ $("login").onclick = async () => {
   catch(e) { $("loginStatus").textContent = e.message; }
 };
 $("logout").onclick = () => signOut(auth);
-onAuthStateChanged(auth, user => {
+onAuthStateChanged(auth, async user => {
   if (!user) { $("loginPanel").classList.remove("hidden"); $("dashboard").classList.add("hidden"); return; }
   if (user.uid !== ADMIN_UID) { $("loginStatus").textContent = "This account is not authorized as admin."; signOut(auth); return; }
   $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); await loadAdminTests();

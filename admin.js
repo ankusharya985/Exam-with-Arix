@@ -13,7 +13,7 @@ import { artsBatch2 } from "./arts-batch-2.js?v=1";
 import { artsBatch3 } from "./arts-batch-3.js?v=1";
 import { vocational70Bank } from "./vocational-70-batch.js?v=1";
 import { physicsChapter1Bank } from "./physics-chapter-1-bank.js?v=1";
-import { biologyChapter1Bank } from "./biology-chapter-1-bank.js?v=1";
+import { biologyChapter1Bank } from "./biology-chapter-1-bank.js?v=2";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",

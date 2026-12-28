@@ -288,13 +288,35 @@ $("saveQuit").addEventListener("click", async () => {
   }
 });
 
+function explainQuestion(question, rightText) {
+  const prompt = String(question.question || "").toLowerCase();
+  const answer = String(question.options?.[question.correct] || "");
+  if (prompt.includes("plural of")) return "This is the standard plural form of the given singular noun. Some English nouns form irregular plurals, so their spelling changes rather than simply adding -s.";
+  if (prompt.includes("possessive")) return "A possessive noun shows ownership. Use apostrophe + s for a singular owner; for most plural nouns ending in s, put the apostrophe after the s.";
+  if (prompt.includes("noun form of") || prompt.includes("noun formed")) return "This question tests word formation. The correct choice is the noun form, which names a person, action, state, quality or result.";
+  if (prompt.includes("collective noun") || prompt.includes("group of")) return "A collective noun names a group considered as one unit. The selected word is the conventional collective term for the group named.";
+  if (prompt.includes("abstract noun") || prompt.includes("names a quality") || prompt.includes("quality")) return "An abstract noun names an idea, quality, feeling or state that cannot be experienced as a physical object.";
+  if (prompt.includes("material noun")) return "A material noun names a substance or material from which things can be made, rather than an individual object made from it.";
+  if (prompt.includes("proper noun")) return "A proper noun is the specific name of a particular person, place, day, month or other individual entity. It begins with a capital letter.";
+  if (prompt.includes("common noun")) return "A common noun gives a general name to a person, place, animal or thing; it does not identify one particular individual.";
+  if (prompt.includes("countable")) return "A countable noun can be counted as separate units and normally has singular and plural forms.";
+  if (prompt.includes("uncountable")) return "An uncountable noun names something treated as a mass or whole. It is not normally used with a/an or made plural in the ordinary sense.";
+  if (prompt.includes("compound noun")) return "A compound noun is formed from two or more words that work together as one noun.";
+  if (prompt.includes("not a noun")) return "The selected option is not a noun. Nouns name people, places, things or ideas; the other word classes perform different jobs in a sentence.";
+  if (prompt.includes("noun in") || prompt.includes("nouns in")) return "A noun is a naming word in the sentence. Identify the person, place, thing or idea being referred to.";
+  if (prompt.includes("correct sentence") && /advice|information|news|furniture/.test(answer.toLowerCase())) return "Words such as advice, information, news and furniture are generally uncountable in standard English. Do not use them with a/an or add -s to make them plural.";
+  if (prompt.includes("sentence has an abstract noun")) return "The sentence contains an abstract noun: a word naming a quality, feeling, idea or state rather than a physical object.";
+  if (prompt.includes("noun names a")) return "A noun is a word used to name a person, place, thing or idea.";
+  return "The correct option is " + answer + ". It fits the grammatical category or usage asked for in the question.";
+}
+
 function renderAnswerReview() {
   $("reviewList").innerHTML = questions.map((question, index) => {
     const chosen = answers[question.id];
     const right = question.correct;
     const chosenText = chosen ? chosen + ". " + (question.options?.[chosen] || "") : "Not answered";
     const rightText = right + ". " + (question.options?.[right] || "");
-    const explanation = question.explanation || ("Correct answer: " + rightText + ". Review the relevant grammar rule for this question.");
+    const explanation = question.explanation || explainQuestion(question, rightText);
     return '<article class="question-card review-card"><small>QUESTION ' + (index + 1) + '</small><h3>' +
       escapeHtml(question.question) + '</h3><p><b>Your answer:</b> ' + escapeHtml(chosenText) + '</p><p><b>Correct answer:</b> ' +
       escapeHtml(rightText) + '</p><p class="review-explanation"><b>Explanation:</b> ' + escapeHtml(explanation) + '</p></article>';

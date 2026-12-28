@@ -491,7 +491,7 @@ async function importVocational70(){
  if(!status)return;
  const subjects=["Computer Science","Multimedia & Web Technology","Agriculture","Accountancy","Business Studies"];
  const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
- const clean=q=>String(q||"").trim().replace(/\\\\n/g,"\n").replace(/\s+/g," ").toLowerCase();
+ const clean=q=>String(q||"").trim().replace(/\\n/g,"\n").replace(/\s+/g," ").toLowerCase();
  const titleFor=subject=>"BSEB 2027 Pattern Practice – "+subject;
  const bankFor=subject=>{
   if(subject==="Agriculture")return bsebAgriculture70.map(([en,hi,A,B,C,D,correct,explanation])=>[en,hi,A,B,C,D,correct,explanation]);

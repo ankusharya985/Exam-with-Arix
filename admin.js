@@ -280,6 +280,8 @@ $("completeScience70")?.addEventListener("click", async()=>{
  btn.disabled=true;let done=0,added=0;
  try{
   for(const [subject,items] of bsebScience70Batch){
+   const earlier=bsebBatch20.find(row=>row[0]===subject);
+   const allItems=[...(earlier?.[1]||[]),...items];
    const title="BSEB 2027 Pattern Practice – "+subject;
    const found=await getDocs(query(collection(db,"tests"),where("title","==",title)));
    if(found.empty)throw new Error("Test not found: "+subject+". Import the first 33-subject bank first.");
@@ -287,7 +289,7 @@ $("completeScience70")?.addEventListener("click", async()=>{
    const qs=await getDocs(collection(db,"tests",testRef.id,"questions"));
    const existing=new Set(qs.docs.map(d=>d.data().question));
    let order=qs.size,subjectAdded=0;
-   for(const [en,hi,A,B,C,D,correct,explanation] of items){
+   for(const [en,hi,A,B,C,D,correct,explanation] of allItems){
     if(order>=70)break;
     const question=en+"\n"+hi;
     if(existing.has(question))continue;

@@ -29,7 +29,7 @@ $("logout").onclick = () => signOut(auth);
 onAuthStateChanged(auth, async user => {
   if (!user) { $("loginPanel").classList.remove("hidden"); $("dashboard").classList.add("hidden"); return; }
   if (user.uid !== ADMIN_UID) { $("loginStatus").textContent = "This account is not authorized as admin."; signOut(auth); return; }
-  $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); await loadAdminTests();
+  $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); await loadAdminTests(); await refreshScienceImportPanel();
 });
 $("createTest").onclick = async () => {
   const title = $("title").value.trim();
@@ -274,35 +274,95 @@ $("importNextBatch")?.addEventListener("click", async()=>{
 });
 
 
+async function findScienceTest(subject){
+ const snap=await getDocs(collection(db,"tests"));
+ const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+ const exact="BSEB 2027 Pattern Practice – "+subject;
+ let match=snap.docs.find(d=>d.data().title===exact);
+ if(match)return match;
+ match=snap.docs.find(d=>{
+  const t=d.data();
+  return norm(t.subject)===norm(subject) && norm(t.title).includes("bseb2027patternpractice");
+ });
+ return match||null;
+}
+async function refreshScienceImportPanel(){
+ const panel=$("bsebImportPanel"),status=$("completeScience70Status"),btn=$("completeScience70");
+ if(!panel)return;
+ const subjects=["Physics","Chemistry","Biology","Mathematics"];
+ try{
+  const counts=[];
+  for(const subject of subjects){
+   const found=await findScienceTest(subject);
+   let n=0;
+   if(found){const qs=await getDocs(collection(db,"tests",found.id,"questions"));n=qs.size;}
+   counts.push({subject,n});
+  }
+  const allDone=counts.every(x=>x.n>=70);
+  if(allDone){
+   panel.classList.add("hidden");
+   return;
+  }
+  panel.classList.remove("hidden");
+  status.textContent=counts.map(x=>x.subject+" "+x.n+"/70").join(" · ");
+  btn.textContent="Complete Science Stream — 70 MCQs each";
+ }catch(e){
+  panel.classList.remove("hidden");
+  status.textContent="Could not verify counts: "+e.message;
+ }
+}
 $("completeScience70")?.addEventListener("click", async()=>{
  const btn=$("completeScience70"),status=$("completeScience70Status");
- if(!confirm("Complete Physics, Chemistry, Biology and Mathematics to 70 questions each? This adds only missing questions."))return;
- btn.disabled=true;let done=0,added=0;
+ if(!confirm("Bring Physics, Chemistry, Biology and Mathematics to 70 questions each? Only missing questions will be added."))return;
+ btn.disabled=true;
+ let done=0,added=0;
  try{
-  for(const [subject,items] of bsebScience70Batch){
-   const earlier=bsebBatch20.find(row=>row[0]===subject);
-   const allItems=[...(earlier?.[1]||[]),...items];
-   const title="BSEB 2027 Pattern Practice – "+subject;
-   const found=await getDocs(query(collection(db,"tests"),where("title","==",title)));
-   if(found.empty)throw new Error("Test not found: "+subject+". Import the first 33-subject bank first.");
-   const testRef=found.docs[0].ref;
-   const qs=await getDocs(collection(db,"tests",testRef.id,"questions"));
+  for(const subject of ["Physics","Chemistry","Biology","Mathematics"]){
+   status.textContent="Preparing "+subject+"…";
+   let found=await findScienceTest(subject);
+   let testRef;
+   if(found)testRef=found.ref;
+   else{
+    const starter=bsebStarterBank.find(x=>x.subject===subject);
+    testRef=await addDoc(collection(db,"tests"),{
+     title:"BSEB 2027 Pattern Practice – "+subject,subject,
+     duration:70,description:"Bilingual original BSEB-pattern practice test; not an official paper.",
+     published:false,totalQuestions:0,sourceNote:"Original practice questions; not copied from or endorsed by BSEB.",createdAt:serverTimestamp()
+    });
+    found={id:testRef.id,ref:testRef};
+   }
+   const qs=await getDocs(collection(db,"tests",found.id,"questions"));
    const existing=new Set(qs.docs.map(d=>d.data().question));
    let order=qs.size,subjectAdded=0;
+   const starter=bsebStarterBank.find(x=>x.subject===subject)?.items||[];
+   const extra=bsebExtraBank.find(x=>x[0]===subject)?.[1]||[];
+   const earlier=bsebBatch20.find(x=>x[0]===subject)?.[1]||[];
+   const science=bsebScience70Batch.find(x=>x[0]===subject)?.[1]||[];
+   const allItems=[...starter,...extra,...earlier,...science];
    for(const [en,hi,A,B,C,D,correct,explanation] of allItems){
     if(order>=70)break;
     const question=en+"\n"+hi;
     if(existing.has(question))continue;
-    const q=await addDoc(collection(db,"tests",testRef.id,"questions"),{question,options:{A,B,C,D},order:++order});
-    await setDoc(doc(db,"tests",testRef.id,"answerKeys",q.id),{correct,explanation});
+    const q=await addDoc(collection(db,"tests",found.id,"questions"),{
+     question,options:{A,B,C,D},order:++order
+    });
+    await setDoc(doc(db,"tests",found.id,"answerKeys",q.id),{correct,explanation});
     existing.add(question);added++;subjectAdded++;
    }
-   if(order<70)throw new Error(subject+" has only "+order+" questions; bank needs more unique questions.");
-   await setDoc(doc(db,"tests",testRef.id),{totalQuestions:70,duration:70,published:true,description:"70-question bilingual original BSEB-pattern practice test. Not an official BSEB paper."},{merge:true});
-   done++;status.textContent=done+"/4 subjects complete · "+subject+" reached 70 ("+subjectAdded+" added)";
+   if(order<70)throw new Error(subject+" has only "+order+" unique questions available; cannot reach 70.");
+   await setDoc(doc(db,"tests",found.id),{
+    totalQuestions:70,duration:70,published:true,
+    description:"70-question bilingual original BSEB-pattern practice test. Not an official BSEB paper."
+   },{merge:true});
+   done++;
+   status.textContent=done+"/4 subjects verified · "+subject+" 70/70 ("+subjectAdded+" added)";
   }
-  status.textContent="Completed: Physics, Chemistry, Biology and Mathematics now have 70 questions each. "+added+" new questions added.";
+  status.textContent="Success: Physics, Chemistry, Biology and Mathematics are all at 70/70. Import controls will now be hidden.";
   await loadAdminTests();
- }catch(e){status.textContent="Stopped after "+done+"/4 subjects: "+e.message;await loadAdminTests();}
- finally{btn.disabled=false;}
+  await refreshScienceImportPanel();
+ }catch(e){
+  status.textContent="Stopped after "+done+"/4 subjects: "+e.message;
+  await loadAdminTests();
+  await refreshScienceImportPanel();
+ }finally{btn.disabled=false;}
 });

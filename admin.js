@@ -56,7 +56,7 @@ $("logout").onclick = () => signOut(auth);
 onAuthStateChanged(auth, async user => {
   if (!user) { $("loginPanel").classList.remove("hidden"); $("dashboard").classList.add("hidden"); return; }
   if (user.uid !== ADMIN_UID) { $("loginStatus").textContent = "This account is not authorized as admin."; signOut(auth); return; }
-  $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); await loadAdminTests(); await refreshScienceImportPanel(); if(!$("bsebImportPanel")?.classList.contains("hidden")) $("completeScience70")?.click(); await importVocational70(); await importCommerce70(); await importArtsBatch1(); await importPhysicsChapter1();
+  $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); await loadAdminTests(); await importPhysicsChapter1(); await refreshScienceImportPanel(); if(!$("bsebImportPanel")?.classList.contains("hidden")) $("completeScience70")?.click(); await importVocational70(); await importCommerce70(); await importArtsBatch1();
 });
 $("createTest").onclick = async () => {
   const title = $("title").value.trim();
@@ -488,6 +488,8 @@ async function importArtsBatch1(){
 
 
 async function importPhysicsChapter1(){
+ const status=$("physicsChapter1Status");
+ if(status)status.textContent="Checking Physics Chapter 1 bank…";
  const subject="Physics";
  const title="Chapter 1 — Electric Charges and Fields | Complete MCQ Practice";
  try{
@@ -523,7 +525,9 @@ async function importPhysicsChapter1(){
    description:"Chapter 1 complete practice bank: original BSEB-oriented MCQs with detailed Hinglish explanations. Updated as more topic-wise questions are added."
   },{merge:true});
   console.info("Physics Chapter 1 bank ready:",order,"questions; added",added);
- }catch(e){console.error("Physics Chapter 1 import failed:",e);}
+  if(status)status.textContent="Published in Science → Physics: "+order+" questions total ("+added+" newly added). Refresh the Physics page.";
+  await loadAdminTests();
+ }catch(e){console.error("Physics Chapter 1 import failed:",e);if(status)status.textContent="UPLOAD FAILED: "+(e.code||"")+" "+e.message;}
 }
 
 async function importVocational70(){

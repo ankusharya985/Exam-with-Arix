@@ -2,10 +2,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const STREAMS={
- Science:{subjects:["Physics","Chemistry","Biology","Mathematics","Agriculture"],description:"Physics, Chemistry, Biology, Mathematics and Agriculture."},
- Commerce:{subjects:["Accountancy","Business Studies","Entrepreneurship","Economics","Mathematics"],description:"Accountancy, Business Studies, Entrepreneurship, Economics and Mathematics."},
- Arts:{subjects:["Philosophy","History","Political Science","Geography","Psychology","Sociology","Economics","Home Science","Music","Yoga & Physical Education"],description:"Explore the Arts and Humanities subject library."},
- Vocational:{subjects:["Computer Science","Multimedia & Web Technology","Agriculture","Accountancy","Business Studies"],description:"Explore vocational and skill-based subjects."}
+ Science:{subjects:["Physics","Chemistry","Biology","Mathematics","Agriculture","English"],description:"Physics, Chemistry, Biology, Mathematics and Agriculture."},
+ Commerce:{subjects:["Accountancy","Business Studies","Entrepreneurship","Economics","Mathematics","English"],description:"Accountancy, Business Studies, Entrepreneurship, Economics and Mathematics."},
+ Arts:{subjects:["Philosophy","History","Political Science","Geography","Psychology","Sociology","Economics","Home Science","Music","Yoga & Physical Education","English"],description:"Explore the Arts and Humanities subject library."},
+ Vocational:{subjects:["Computer Science","Multimedia & Web Technology","Agriculture","Accountancy","Business Studies","English"],description:"Explore vocational and skill-based subjects."}
 };
 const params=new URLSearchParams(location.search);
 const stream=params.get("stream")||"";
@@ -16,7 +16,7 @@ else{
  document.getElementById("streamTitle").textContent=stream+" Stream";
  document.getElementById("streamSubtitle").textContent=data.description;
  document.getElementById("subjectCount").textContent=data.subjects.length+" subjects";
- document.getElementById("streamSubjects").innerHTML=data.subjects.map((name,i)=>'<a class="browse-card" href="subject.html?stream='+encodeURIComponent(stream)+'&subject='+encodeURIComponent(name)+'"><span class="browse-number">'+String(i+1).padStart(2,"0")+'</span><strong>'+name+'</strong><span class="browse-card-arrow">Open subject →</span></a>').join("");
+ document.getElementById("streamSubjects").innerHTML=data.subjects.map((name,i)=>'<a class="browse-card" href="'+(name==="English" ? "english.html?stream="+encodeURIComponent(stream) : "subject.html?stream="+encodeURIComponent(stream)+"&subject="+encodeURIComponent(name))+'"><span class="browse-number">'+String(i+1).padStart(2,"0")+'</span><strong>'+name+'</strong><span class="browse-card-arrow">Open subject →</span></a>').join("");
  document.getElementById("modelLink").href="model.html?stream="+encodeURIComponent(stream);
 }
 const firebaseConfig={apiKey:"AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJJw9rooK-w",authDomain:"exam-with-arix.firebaseapp.com",projectId:"exam-with-arix",storageBucket:"exam-with-arix.firebasestorage.app",messagingSenderId:"359464092126",appId:"1:359464092126:web:cfae30166378ebd0159d4f"};

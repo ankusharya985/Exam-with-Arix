@@ -18,6 +18,7 @@ const $ = id => document.getElementById(id);
 const pageParams = new URLSearchParams(location.search);
 const pageMode = location.pathname.endsWith("subject.html") ? "subject" : "home";
 const selectedStream = pageParams.get("stream") || "";
+const selectedCategory = pageParams.get("category") || "";
 let user = null, signup = false, subject = pageMode === "subject" ? (pageParams.get("subject") || "All") : "All", tests = [], currentTest = null;
 let questions = [], answers = {}, secondsLeft = 0, timerId = null, autosaveId = null, busy = false, saveQueue = Promise.resolve();
 
@@ -89,10 +90,10 @@ const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
 }[char]));
 
 const STREAM_SUBJECTS = {
- Science:["Physics","Chemistry","Biology","Mathematics","Agriculture"],
- Commerce:["Accountancy","Business Studies","Entrepreneurship","Economics","Mathematics"],
- Arts:["Philosophy","History","Political Science","Geography","Psychology","Sociology","Economics","Home Science","Music","Yoga & Physical Education"],
- Vocational:["Computer Science","Multimedia & Web Technology","Agriculture","Accountancy","Business Studies"]
+ Science:["Physics","Chemistry","Biology","Mathematics","Agriculture","English"],
+ Commerce:["Accountancy","Business Studies","Entrepreneurship","Economics","Mathematics","English"],
+ Arts:["Philosophy","History","Political Science","Geography","Psychology","Sociology","Economics","Home Science","Music","Yoga & Physical Education","English"],
+ Vocational:["Computer Science","Multimedia & Web Technology","Agriculture","Accountancy","Business Studies","English"]
 };
 const subjectsForStream=stream=>STREAM_SUBJECTS[stream]||[];
 if(pageMode==="home"){
@@ -109,11 +110,11 @@ if(pageMode==="subject"){
  $("subjectFilters").classList.add("hidden");
  const heading=document.querySelector("#tests h2");
  const subtitle=document.querySelector("#tests .section-subtitle");
- if(heading)heading.textContent=subject+" Practice Tests";
- if(subtitle)subtitle.textContent="Choose a "+subject+" test and start practising.";
+ if(heading)heading.textContent=subject+(selectedCategory ? " — "+selectedCategory : " Practice Tests");
+ if(subtitle)subtitle.textContent=selectedCategory ? "Choose a "+selectedCategory+" practice test." : "Choose a "+subject+" test and start practising.";
  const nav=document.querySelector(".top-actions");
- if(nav)nav.insertAdjacentHTML("afterbegin",'<a class="nav-link" href="stream.html?stream='+encodeURIComponent(selectedStream)+'">← Stream dashboard</a>');
- document.title=subject+" Practice — Exam with Arix";
+ if(nav)nav.insertAdjacentHTML("afterbegin",'<a class="nav-link" href="'+(subject==="English" ? "english.html?stream="+encodeURIComponent(selectedStream) : "stream.html?stream="+encodeURIComponent(selectedStream))+'">← Back</a>');
+ document.title=(selectedCategory ? selectedCategory+" — " : "")+subject+" Practice — Exam with Arix";
 }
 
 
@@ -133,7 +134,7 @@ async function loadTests() {
 
 function renderTests() {
   const allowed = subjectsForStream(selectedStream);
-  const visible = tests.filter(item => allowed.includes(item.subject) && (subject === "All" || item.subject === subject));
+  const visible = tests.filter(item => allowed.includes(item.subject) && (subject === "All" || item.subject === subject) && (!selectedCategory || [item.category,item.section,item.sectionName].some(value => String(value || "").toLowerCase() === selectedCategory.toLowerCase())));
   showMessage("testCount", visible.length + (visible.length === 1 ? " test" : " tests"));
   $("testGrid").innerHTML = visible.map(item =>
     '<article class="test-card"><span class="tag">' + escapeHtml(item.subject) +

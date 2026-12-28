@@ -14,3 +14,15 @@
 
 /* Separate stream dashboard, subject and model pages */
 .browse-main{max-width:1080px;margin:0 auto;padding:64px 28px 80px}.browse-main>h1{font-size:clamp(36px,6vw,54px);letter-spacing:-2px;margin:12px 0}.browse-section{margin-top:46px}.browse-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}.browse-card{min-height:150px;padding:22px;border:1px solid var(--line);border-radius:16px;background:white;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:15px;transition:.18s}.browse-card:hover{border-color:var(--blue);transform:translateY(-2px)}.browse-number{font-size:11px;color:var(--blue);font-weight:800;letter-spacing:1px}.browse-card strong{font-size:20px}.browse-card-arrow{font-size:12px;color:var(--muted);margin-top:auto}.model-entry{margin-top:44px;padding:26px;border:1px solid var(--line);border-radius:18px;background:white;display:flex;justify-content:space-between;align-items:center;gap:20px}.model-entry h2{margin:8px 0}.model-entry p{color:var(--muted);font-size:13px}.browse-footer{margin-top:50px;color:var(--muted);font-size:12px}.subject-page #tests{max-width:1080px;margin:50px auto}.subject-page #subjectFilters{display:none}.model-page .browse-main{padding-top:48px}.model-page .paper-grid{margin-top:22px}@media(max-width:720px){.browse-main{padding:42px 18px 60px}.browse-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.browse-card{min-height:130px;padding:16px}.browse-card strong{font-size:17px}.model-entry{align-items:flex-start;flex-direction:column}.subject-page #tests{margin:28px 18px}}
+
+/* Chapter-wise syllabus library for all BSEB subjects */
+.syllabus-library{max-width:1080px;margin:36px auto 0;padding:0 28px}
+.syllabus-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+.syllabus-card{display:flex;flex-direction:column;gap:12px;min-height:130px;padding:17px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);text-decoration:none;transition:.18s}
+.syllabus-card:hover{border-color:var(--blue);transform:translateY(-2px)}
+.syllabus-number{font-size:10px;font-weight:800;letter-spacing:1px;color:var(--blue)}
+.syllabus-card strong{font-size:14px;line-height:1.55}
+.syllabus-open{margin-top:auto;color:var(--muted);font-size:11px}
+.syllabus-note,.syllabus-pending{padding:15px 17px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--muted);font-size:12px;line-height:1.7}
+.syllabus-pending b{color:var(--ink)}.syllabus-pending p{margin:8px 0 0}
+@media(max-width:720px){.syllabus-library{padding:0 18px;margin-top:24px}.syllabus-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.syllabus-card{padding:13px;min-height:120px}.syllabus-card strong{font-size:12px}}

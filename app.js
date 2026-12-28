@@ -215,6 +215,16 @@ async function finishTest(autoSubmit = false) {
   clearInterval(timerId);
   $("submitTest").disabled = true;
   try {
+    await saveQueue.catch(() => {});
+    const attemptId = user.uid + "_" + currentTest.id;
+    await setDoc(doc(db, "attempts", attemptId), {
+      uid: user.uid, testId: currentTest.id, testTitle: currentTest.title || "Test",
+      displayName: user.displayName || user.email?.split("@")[0] || "Student",
+      status: "submitted", answers: { ...answers }, submittedAt: serverTimestamp()
+    }, { merge: true });
+    const keySnapshot = await getDocs(collection(db, "tests", currentTest.id, "answerKeys"));
+    const keyMap = Object.fromEntries(keySnapshot.docs.map(item => [item.id, item.data()]));
+    questions = questions.map(question => ({ ...question, ...(keyMap[question.id] || {}) }));
     let correct = 0, wrong = 0, unanswered = 0;
     for (const question of questions) {
       const answer = answers[question.id];
@@ -235,8 +245,6 @@ async function finishTest(autoSubmit = false) {
       score: correct, total, percentage, correct, wrong, unanswered,
       submittedAt: serverTimestamp()
     };
-    await saveQueue.catch(() => {});
-    const attemptId = user.uid + "_" + currentTest.id;
     await setDoc(doc(db, "attempts", attemptId), record);
     await setDoc(doc(db, "leaderboard", attemptId), {
       uid: user.uid, testId: currentTest.id, testTitle: record.testTitle,
@@ -248,9 +256,6 @@ async function finishTest(autoSubmit = false) {
     showMessage("resultScore", correct + " / " + total);
     showMessage("resultPercent", percentage + "%");
     showMessage("resultMessage", correct + " correct · " + wrong + " incorrect · " + unanswered + " unanswered");
-    const keySnapshot = await getDocs(collection(db, "tests", currentTest.id, "answerKeys"));
-    const keyMap = Object.fromEntries(keySnapshot.docs.map(item => [item.id, item.data()]));
-    questions = questions.map(question => ({ ...question, ...(keyMap[question.id] || {}) }));
     renderAnswerReview();
     await loadLeaderboard();
     await loadMyResults();

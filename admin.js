@@ -451,7 +451,7 @@ async function importArtsBatch1(){
    let order=qs.size,subjectAdded=0;
    for(const [question,correct,B,C,D] of artsBatch1[subject]){
     if(order>=70)break;
-    const bilingual=question+"\n"+question;
+    const bilingual=question;
     if(seen.has(bilingual)||seen.has(question))continue;
     const q=await addDoc(collection(db,"tests",found.id,"questions"),{question:bilingual,options:{A:correct,B,C,D},order:++order});
     await setDoc(doc(db,"tests",found.id,"answerKeys",q.id),{correct:"A",explanation:"सही उत्तर: "+correct});

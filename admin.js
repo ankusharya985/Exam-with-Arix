@@ -120,7 +120,8 @@ $("secureAnswers")?.addEventListener("click", async () => {
  } catch(e) { status.textContent="Stopped after "+moved+" questions: "+e.message+" Please run again to continue."; }
  finally { btn.disabled=false; }
 });
-\n$("importNoun")?.addEventListener("click", async () => {
+
+$("importNoun")?.addEventListener("click", async () => {
  const btn=$("importNoun"), status=$("importNounStatus");
  btn.disabled=true; status.textContent="Starting import…";
  status.textContent="Creating test and importing 60 questions…";

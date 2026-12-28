@@ -213,6 +213,7 @@ async function finishTest(autoSubmit = false) {
   if (!autoSubmit && !confirm("Submit your test now?")) return;
   busy = true;
   clearInterval(timerId);
+  clearInterval(autosaveId);
   $("submitTest").disabled = true;
   try {
     await saveQueue.catch(() => {});
@@ -391,6 +392,9 @@ $("myResults")?.addEventListener("click", async event => {
   if (!button || !user) return;
   const testId = button.dataset.id;
   if (button.dataset.status !== "submitted") {
+    subject = "All";
+    document.querySelectorAll(".filter").forEach(item => item.classList.toggle("active", item.dataset.subject === "All"));
+    renderTests();
     const start = $("testGrid").querySelector('.start[data-id="' + testId + '"]');
     if (start) start.click();
     else alert("This test is no longer listed. Ask the admin to republish it.");

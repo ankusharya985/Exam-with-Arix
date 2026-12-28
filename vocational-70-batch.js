@@ -58,7 +58,8 @@ export const vocational70Bank = {
 ["What does API stand for?","API का पूरा नाम क्या है?","Application Programming Interface","Applied Program Internet","Automatic Page Index","Application Process Input","An API defines how software components communicate."],
 ["Which chart is best for showing parts of a whole?","Whole के हिस्से दिखाने के लिए कौन-सा chart उपयुक्त है?","Pie chart","Line chart","Scatter plot","Flowchart","A pie chart shows proportions of a whole."],
 ["Which file format is commonly used for spreadsheets?","Spreadsheet के लिए सामान्य file format कौन-सा है?",".xlsx",".mp3",".jpg",".html","XLSX is a common spreadsheet workbook format."],
-["Which practice helps protect data during transmission?","Transmission के दौरान data की सुरक्षा में क्या मदद करता है?","Encryption","Defragmentation","Screen brightness","File renaming","Encryption makes data unreadable without the key."]
+["Which practice helps protect data during transmission?","Transmission के दौरान data की सुरक्षा में क्या मदद करता है?","Encryption","Defragmentation","Screen brightness","File renaming","Encryption makes data unreadable without the key."],
+["Which data structure stores items in parent-child relationships?","Parent-child संबंध में items रखने वाली data structure कौन-सी है?","Tree","Queue","Stack","Array only","A tree organises nodes in hierarchical relationships."]
 ]),
 "Multimedia & Web Technology": make([
 ["What does HTML stand for?","HTML का पूरा नाम क्या है?","HyperText Markup Language","HighText Machine Language","Hyperlink Transfer Main Logic","Home Tool Markup Language","HTML structures content on web pages."],
@@ -76,7 +77,7 @@ export const vocational70Bank = {
 ["Which CSS property controls space outside an element?","Element के बाहर की space कौन-सी CSS property नियंत्रित करती है?","margin","padding","font-size","opacity","Margin creates space outside the border."],
 ["Which CSS property controls space inside an element?","Element के अंदर की space कौन-सी CSS property नियंत्रित करती है?","padding","margin","outline","position","Padding is the space between content and border."],
 ["Which CSS selector targets an element by ID?","ID के आधार पर element को कौन-सा selector चुनता है?","#id"," .class","element*","@media","The hash selector targets an ID."],
-["Which CSS selector targets a class?","Class के आधार पर कौन-सा CSS selector चुनता है?":".class","#id","@font","::root-only","A dot selector targets a class."],
+["Which CSS selector targets a class?","Class के आधार पर कौन-सा CSS selector चुनता है?",".class","#id","@font","::root-only","A dot selector targets a class."],
 ["Which CSS layout is designed for two dimensions?","Two-dimensional layout के लिए कौन-सा CSS system है?","CSS Grid","Flexbox","Inline flow","Float only","Grid handles rows and columns."],
 ["Which CSS layout is mainly one-dimensional?","मुख्यतः one-dimensional CSS layout कौन-सा है?","Flexbox","Grid","Table only","Canvas","Flexbox arranges items along one axis."],
 ["What does responsive web design aim to do?","Responsive web design का उद्देश्य क्या है?","Adapt layout to different screens","Lock one screen size","Remove all images","Disable navigation","Responsive layouts adapt to screen sizes."],

@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, getDocs, query, where, orderBy, limit, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, getDocs, query, where, orderBy, limit, doc, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",
@@ -16,7 +16,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 let user = null, signup = false, subject = "All", tests = [], currentTest = null;
-let questions = [], answers = {}, secondsLeft = 0, timerId = null, busy = false;
+let questions = [], answers = {}, secondsLeft = 0, timerId = null, busy = false, saveQueue = Promise.resolve();
 
 function showMessage(id, message) {
   const node = $(id);
@@ -133,6 +133,18 @@ $("testGrid").addEventListener("click", async event => {
     currentTest = selectedTest;
     questions = loadedQuestions;
     answers = {};
+    const attemptRef = doc(db, "attempts", user.uid + "_" + currentTest.id);
+    const previous = await getDoc(attemptRef);
+    if (previous.exists() && previous.data().status === "in_progress") {
+      if (confirm("A saved attempt was found. Resume where you left off?")) {
+        answers = previous.data().answers || {};
+        secondsLeft = Math.max(1, Number(previous.data().secondsLeft) || (Number(currentTest.duration) || 30) * 60);
+      } else {
+        secondsLeft = (Number(currentTest.duration) || 30) * 60;
+      }
+    } else {
+      secondsLeft = (Number(currentTest.duration) || 30) * 60;
+    }
     $("testTitle").textContent = currentTest.title || "Practice test";
     $("testMeta").textContent = questions.length + " questions";
     $("questionList").innerHTML = questions.map((question, index) =>
@@ -143,18 +155,31 @@ $("testGrid").addEventListener("click", async event => {
         '"><span><b>' + key + '.</b> ' + escapeHtml(question.options?.[key]) + '</span></label>'
       ).join("") + '</div></article>'
     ).join("");
-    $("questionList").onchange = change => {
+    $("questionList").onchange = async change => {
       if (!change.target.matches('input[type="radio"]')) return;
       const index = Number(change.target.name.slice(1));
       answers[questions[index].id] = change.target.value;
-      showMessage("progress", Object.keys(answers).length + " / " + questions.length + " answered");
+      showMessage("progress", Object.keys(answers).length + " / " + questions.length + " answered · Saving…");
+      try {
+        await saveDraft();
+        showMessage("progress", Object.keys(answers).length + " / " + questions.length + " answered · Saved");
+      } catch (error) {
+        showMessage("progress", "Save failed: " + error.message);
+      }
     };
-    showMessage("progress", "0 / " + questions.length + " answered");
+    questions.forEach((question, index) => {
+      const selected = answers[question.id];
+      if (selected) {
+        const radio = $("questionList").querySelector('input[name="q' + index + '"][value="' + selected + '"]');
+        if (radio) radio.checked = true;
+      }
+    });
+    showMessage("progress", Object.keys(answers).length + " / " + questions.length + " answered · Saved");
     $("hero").classList.add("hidden");
     $("tests").classList.add("hidden");
     $("resultArea").classList.add("hidden");
     $("testArea").classList.remove("hidden");
-    secondsLeft = Math.max(1, Number(currentTest.duration) || 30) * 60;
+    if (!secondsLeft) secondsLeft = Math.max(1, Number(currentTest.duration) || 30) * 60;
     clearInterval(timerId);
     updateClock();
     timerId = setInterval(() => {
@@ -195,6 +220,9 @@ async function finishTest(autoSubmit = false) {
     const percentage = Math.round(correct / total * 1000) / 10;
     const record = {
       uid: user.uid,
+      status: "submitted",
+      answers: { ...answers },
+      secondsLeft,
       testId: currentTest.id,
       testTitle: currentTest.title || "Test",
       displayName: user.displayName || user.email?.split("@")[0] || "Student",
@@ -209,6 +237,7 @@ async function finishTest(autoSubmit = false) {
     showMessage("resultScore", correct + " / " + total);
     showMessage("resultPercent", percentage + "%");
     showMessage("resultMessage", correct + " correct · " + wrong + " incorrect · " + unanswered + " unanswered");
+    renderAnswerReview();
     await loadLeaderboard();
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (error) {
@@ -220,6 +249,58 @@ async function finishTest(autoSubmit = false) {
 }
 
 $("submitTest").addEventListener("click", () => finishTest(false));
+
+async function saveDraft() {
+  if (!currentTest || !user) return;
+  const ref = doc(db, "attempts", user.uid + "_" + currentTest.id);
+  const draft = {
+    uid: user.uid,
+    testId: currentTest.id,
+    testTitle: currentTest.title || "Test",
+    displayName: user.displayName || user.email?.split("@")[0] || "Student",
+    status: "in_progress",
+    answers: { ...answers },
+    secondsLeft,
+    savedAt: serverTimestamp()
+  };
+  saveQueue = saveQueue.then(() => setDoc(ref, draft, { merge: true }));
+  return saveQueue;
+}
+
+$("saveQuit").addEventListener("click", async () => {
+  if (!currentTest || busy) return;
+  busy = true;
+  $("saveQuit").disabled = true;
+  try {
+    await saveDraft();
+    clearInterval(timerId);
+    currentTest = null;
+    $("testArea").classList.add("hidden");
+    $("hero").classList.remove("hidden");
+    $("tests").classList.remove("hidden");
+    showMessage("userStatus", "Your progress is saved. Sign in later and resume the test.");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (error) {
+    alert("Progress could not be saved: " + error.message);
+  } finally {
+    busy = false;
+    $("saveQuit").disabled = false;
+  }
+});
+
+function renderAnswerReview() {
+  $("reviewList").innerHTML = questions.map((question, index) => {
+    const chosen = answers[question.id];
+    const right = question.correct;
+    const chosenText = chosen ? chosen + ". " + (question.options?.[chosen] || "") : "Not answered";
+    const rightText = right + ". " + (question.options?.[right] || "");
+    const explanation = question.explanation || ("Correct answer: " + rightText + ". Review the relevant grammar rule for this question.");
+    return '<article class="question-card review-card"><small>QUESTION ' + (index + 1) + '</small><h3>' +
+      escapeHtml(question.question) + '</h3><p><b>Your answer:</b> ' + escapeHtml(chosenText) + '</p><p><b>Correct answer:</b> ' +
+      escapeHtml(rightText) + '</p><p class="review-explanation"><b>Explanation:</b> ' + escapeHtml(explanation) + '</p></article>';
+  }).join("");
+}
+
 async function loadLeaderboard() {
   try {
     const snapshot = await getDocs(query(collection(db, "leaderboard"), orderBy("score", "desc"), limit(10)));

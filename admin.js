@@ -6,6 +6,7 @@ import { bsebExtraBank } from "./bseb-extra-bank.js";
 import { bsebBatch20 } from "./bseb-batch20.js";
 import { bsebBatchNext } from "./bseb-batch-next.js";
 import { bsebScience70Batch } from "./bseb-science-70-batch.js";
+import { bsebAgriculture70 } from "./bseb-agriculture-70.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",
@@ -29,7 +30,7 @@ $("logout").onclick = () => signOut(auth);
 onAuthStateChanged(auth, async user => {
   if (!user) { $("loginPanel").classList.remove("hidden"); $("dashboard").classList.add("hidden"); return; }
   if (user.uid !== ADMIN_UID) { $("loginStatus").textContent = "This account is not authorized as admin."; signOut(auth); return; }
-  $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); await loadAdminTests(); await refreshScienceImportPanel(); if(!$("bsebImportPanel")?.classList.contains("hidden")) $("completeScience70")?.click();
+  $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); await loadAdminTests(); await refreshScienceImportPanel(); if(!$("bsebImportPanel")?.classList.contains("hidden")) $("completeScience70")?.click(); runMathAgriculture70();
 });
 $("createTest").onclick = async () => {
   const title = $("title").value.trim();
@@ -371,3 +372,53 @@ $("completeScience70")?.addEventListener("click", async()=>{
   await refreshScienceImportPanel();
  }finally{btn.disabled=false;}
 });
+
+async function runMathAgriculture70(){
+ const status=$("completeScience70Status");
+ if(!status)return;
+ const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+ const subjects=["Mathematics","Agriculture"];
+ try{
+  for(const subject of subjects){
+   status.textContent="Checking "+subject+"…";
+   const snap=await getDocs(collection(db,"tests"));
+   const exact="BSEB 2027 Pattern Practice – "+subject;
+   let found=snap.docs.find(d=>d.data().title===exact);
+   if(!found)found=snap.docs.find(d=>norm(d.data().subject)===norm(subject)&&norm(d.data().title).includes("bseb2027patternpractice"));
+   let testRef;
+   if(found)testRef=found.ref;
+   else{
+    testRef=await addDoc(collection(db,"tests"),{title:exact,subject,duration:70,description:"70-question bilingual original BSEB-pattern practice test. Not an official paper.",published:false,totalQuestions:0,sourceNote:"Original practice questions; not copied from or endorsed by BSEB.",createdAt:serverTimestamp()});
+    found={id:testRef.id,ref:testRef};
+   }
+   const qs=await getDocs(collection(db,"tests",found.id,"questions"));
+   const existing=new Set(qs.docs.map(d=>d.data().question));
+   let order=qs.size,added=0;
+   const starter=bsebStarterBank.find(x=>x.subject===subject)?.items||[];
+   const extra=bsebExtraBank.find(x=>x[0]===subject)?.[1]||[];
+   const earlier=bsebBatch20.find(x=>x[0]===subject)?.[1]||[];
+   const science=bsebScience70Batch.find(x=>x[0]===subject)?.[1]||[];
+   const agri=subject==="Agriculture"?bsebAgriculture70:[];
+   const items=[...starter,...extra,...earlier,...science,...agri];
+   for(const item of items){
+    if(order>=70)break;
+    let [en,hi,A,B,C,D,correct,explanation]=item;
+    if(item.length===7){correct="A";explanation=item[6];}
+    if(!en||!hi||!A||!B||!C||!D||!correct)continue;
+    const question=en+"\\n"+hi;
+    if(existing.has(question))continue;
+    const q=await addDoc(collection(db,"tests",found.id,"questions"),{question,options:{A,B,C,D},order:++order});
+    await setDoc(doc(db,"tests",found.id,"answerKeys",q.id),{correct,explanation:explanation||""});
+    existing.add(question);added++;
+    if(added%5===0)status.textContent=subject+" upload: "+order+"/70…";
+   }
+   if(order<70)throw new Error(subject+" bank contains only "+order+" unique questions; 70 not reached.");
+   await setDoc(doc(db,"tests",found.id),{totalQuestions:70,duration:70,published:true,description:"70-question bilingual original BSEB-pattern practice test. Not an official BSEB paper."},{merge:true});
+   status.textContent=subject+" completed: 70/70 ("+added+" added).";
+  }
+  await loadAdminTests();
+  status.textContent="Mathematics 70/70 and Agriculture 70/70 verified and published.";
+ }catch(e){
+  status.textContent="Maths/Agriculture import stopped: "+e.message;
+ }
+}

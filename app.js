@@ -1,89 +1,13 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, getDocs, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-
-// Paste the Firebase Web App config from Firebase Console here.
-// This is client-side configuration, not a service-account/private key.
-const firebaseConfig = {
-  apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",
-  authDomain: "exam-with-arix.firebaseapp.com",
-  projectId: "exam-with-arix",
-  storageBucket: "exam-with-arix.firebasestorage.app",
-  messagingSenderId: "359464092126",
-  appId: "1:359464092126:web:cfae30166378ebd0159d4f",
-  measurementId: "G-NNL4V550DY"
-};
-
-const $ = (id) => document.getElementById(id);
-$("year").textContent = new Date().getFullYear();
-let auth = null, db = null, currentUser = null, signupMode = false, activeSubject = "All";
-const dialog = $("authDialog");
-
-function showAuth(signup = false) {
-  signupMode = signup;
-  $("authTitle").textContent = signup ? "Create account" : "Sign in";
-  $("authSubmit").textContent = signup ? "Create account" : "Sign in";
-  $("nameField").hidden = !signup;
-  $("nameLabel").hidden = !signup;
-  $("nameField").required = signup;
-  $("authSwitch").textContent = signup ? "Already registered? Sign in" : "New here? Create an account";
-  $("authMessage").textContent = "";
-  dialog.showModal();
-}
-$("loginButton").addEventListener("click", () => currentUser ? signOut(auth) : showAuth(false));
-$("createAccountButton").addEventListener("click", () => showAuth(true));
-$("authSwitch").addEventListener("click", () => showAuth(!signupMode));
-$("authForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (!auth) { $("authMessage").textContent = "Firebase setup pending. Add your web app config first."; return; }
-  const email = $("emailField").value.trim(), password = $("passwordField").value;
-  const submit = $("authSubmit"); submit.disabled = true; submit.textContent = "Please wait…";
-  try {
-    if (signupMode) {
-      const name = $("nameField").value.trim();
-      const credential = await createUserWithEmailAndPassword(auth, email, password);
-      await updateProfile(credential.user, { displayName: name });
-    } else await signInWithEmailAndPassword(auth, email, password);
-    dialog.close(); $("authForm").reset();
-  } catch (error) {
-    $("authMessage").textContent = friendlyAuthError(error.code);
-  } finally {
-    submit.disabled = false; submit.textContent = signupMode ? "Create account" : "Sign in";
-  }
-});
-function friendlyAuthError(code) {
-  const messages = { "auth/email-already-in-use":"This email is already registered.", "auth/invalid-email":"Enter a valid email address.", "auth/weak-password":"Use a stronger password (at least 6 characters).", "auth/invalid-credential":"Email or password is incorrect.", "auth/too-many-requests":"Too many attempts. Try again later." };
-  return messages[code] || "Could not sign in. Please try again.";
-}
-$("subjectFilters").addEventListener("click", (event) => {
-  const button = event.target.closest("[data-subject]"); if (!button) return;
-  activeSubject = button.dataset.subject;
-  document.querySelectorAll(".filter").forEach(el => el.classList.toggle("active", el === button));
-  loadTests();
-});
-async function loadTests() {
-  if (!db) { $("testCount").textContent = "Setup required"; return; }
-  $("testGrid").innerHTML = '<div class="empty-state"><p>Loading tests…</p></div>';
-  try {
-    const snapshot = await getDocs(query(collection(db, "tests"), where("published", "==", true), orderBy("createdAt", "desc"), limit(50)));
-    const tests = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).filter(test => activeSubject === "All" || test.subject === activeSubject);
-    $("testCount").textContent = tests.length + (tests.length === 1 ? " test" : " tests");
-    if (!tests.length) { $("testGrid").innerHTML = '<div class="empty-state"><div class="empty-icon">✦</div><h3>No tests here yet</h3><p>Check another subject or come back soon.</p></div>'; return; }
-    $("testGrid").innerHTML = tests.map(test => `<article class="test-card"><span class="tag">${escapeHtml(test.subject || "Practice")}</span><h3>${escapeHtml(test.title || "Chapter test")}</h3><p>${escapeHtml(test.description || "Chapter-wise MCQ practice")}</p><span class="muted">${Number(test.duration || 30)} minutes · ${Array.isArray(test.questions) ? test.questions.length : Number(test.totalQuestions || 0)} questions</span></article>`).join("");
-  } catch (error) {
-    $("testCount").textContent = "Unavailable";
-    $("testGrid").innerHTML = '<div class="empty-state"><h3>Could not load tests</h3><p>Check Firestore configuration and security rules.</p></div>';
-    console.error(error);
-  }
-}
-function escapeHtml(value) { return String(value).replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[char]); }
-
-if (firebaseConfig.apiKey !== "PASTE_API_KEY" && firebaseConfig.projectId !== "PASTE_PROJECT_ID") {
-  try {
-    const app = initializeApp(firebaseConfig); auth = getAuth(app); db = getFirestore(app);
-    onAuthStateChanged(auth, user => { currentUser = user; $("loginButton").textContent = user ? "Sign out" : "Sign in"; });
-    loadTests();
-  } catch (error) { console.error("Firebase initialization failed:", error); }
-} else {
-  $("testCount").textContent = "Firebase setup pending";
-}
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";import{getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";import{getFirestore,collection,getDocs,query,where,orderBy,limit}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
+const cfg={apiKey:"AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",authDomain:"exam-with-arix.firebaseapp.com",projectId:"exam-with-arix",storageBucket:"exam-with-arix.firebasestorage.app",messagingSenderId:"359464092126",appId:"1:359464092126:web:cfae30166378ebd0159d4f"};const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app),submitAttempt=httpsCallable(getFunctions(app,"asia-south1"),"submitAttempt"),$=id=>document.getElementById(id);$("year").textContent=new Date().getFullYear();let user=null,signup=false,subject="All",tests=[],test=null,qs=[],answers={},secs=0,tick=null;
+function authOpen(s=false){signup=s;$("authTitle").textContent=s?"Create account":"Sign in";$("authSubmit").textContent=$("authTitle").textContent;$("nameField").hidden=!s;$("nameLabel").hidden=!s;$("nameField").required=s;$("authSwitch").textContent=s?"Already registered? Sign in":"New here? Create an account";$("authDialog").showModal();}
+$("loginButton").onclick=()=>user?signOut(auth):authOpen();$("createAccountButton").onclick=()=>authOpen(true);$("authSwitch").onclick=()=>authOpen(!signup);$("authForm").onsubmit=async e=>{e.preventDefault();try{if(signup){let c=await createUserWithEmailAndPassword(auth,$("emailField").value.trim(),$("passwordField").value);await updateProfile(c.user,{displayName:$("nameField").value.trim()});}else await signInWithEmailAndPassword(auth,$("emailField").value.trim(),$("passwordField").value);$("authDialog").close();}catch(x){$("authMessage").textContent=x.message;}};
+onAuthStateChanged(auth,u=>{user=u;$("loginButton").textContent=u?"Sign out":"Sign in";$("userStatus").textContent=u?"Signed in: "+(u.displayName||u.email):"Sign in to take tests and save results.";});
+$("subjectFilters").onclick=e=>{let b=e.target.closest("[data-subject]");if(!b)return;subject=b.dataset.subject;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));render();};
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function load(){try{let s=await getDocs(query(collection(db,"tests"),where("published","==",true),orderBy("createdAt","desc"),limit(100)));tests=s.docs.map(d=>({id:d.id,...d.data()}));render();}catch(e){$("testGrid").textContent="Tests unavailable: "+e.message;}}
+function render(){let a=tests.filter(t=>subject==="All"||t.subject===subject);$("testCount").textContent=a.length+" tests";$("testGrid").innerHTML=a.map(t=>'<article class="test-card"><span class="tag">'+esc(t.subject)+'</span><h3>'+esc(t.title)+'</h3><p>'+esc(t.description||"Chapter-wise practice")+'</p><p class="muted">'+(+t.duration||30)+' minutes · '+(+t.totalQuestions||0)+' questions</p><button class="btn btn-primary start" data-id="'+t.id+'">Start test →</button></article>').join("")||'<div class="empty-state">No published tests yet.</div>';}
+$("testGrid").onclick=async e=>{let b=e.target.closest(".start");if(!b)return;if(!user){authOpen();return;}try{test=tests.find(t=>t.id===b.dataset.id);let s=await getDocs(query(collection(db,"tests",test.id,"questions"),orderBy("order")));qs=s.docs.map(d=>({id:d.id,...d.data()}));if(!qs.length)throw Error("No questions in this test.");answers={};$("testTitle").textContent=test.title;$("testMeta").textContent=qs.length+" questions";$("questionList").innerHTML=qs.map((q,i)=>'<article class="question-card"><small>QUESTION '+(i+1)+' / '+qs.length+'</small><h3>'+esc(q.question)+'</h3><div class="option-list">'+["A","B","C","D"].map(k=>'<label class="option"><input type="radio" name="q'+i+'" value="'+k+'"><span><b>'+k+'.</b> '+esc(q.options?.[k])+'</span></label>').join("")+'</div></article>').join("");$("questionList").onchange=e=>{if(e.target.matches("input")){answers[qs[+e.target.name.slice(1)].id]=e.target.value;$("progress").textContent=Object.keys(answers).length+" / "+qs.length+" answered";}};$("progress").textContent="0 / "+qs.length+" answered";$("hero").classList.add("hidden");$("tests").classList.add("hidden");$("testArea").classList.remove("hidden");secs=(+test.duration||30)*60;clearInterval(tick);const clock=()=>{$("timer").textContent=Math.floor(secs/60).toString().padStart(2,"0")+":"+Math.max(0,secs%60).toString().padStart(2,"0");};clock();tick=setInterval(()=>{secs--;clock();if(secs<=0)finish(true);},1000);window.scrollTo(0,0);}catch(x){alert(x.message);}};
+async function finish(auto=false){if(!test)return;if(!auto&&!confirm("Submit your test?"))return;clearInterval(tick);$("submitTest").disabled=true;try{let r=await submitAttempt({testId:test.id,answers}),d=r.data;$("testArea").classList.add("hidden");$("resultArea").classList.remove("hidden");$("resultScore").textContent=d.score+" / "+d.total;$("resultPercent").textContent=d.percentage+"%";$("resultMessage").textContent=d.correct+" correct · "+d.wrong+" incorrect · "+d.unanswered+" unanswered";await board();window.scrollTo(0,0);}catch(x){alert("Submission failed: "+x.message);$("submitTest").disabled=false;}}
+$("submitTest").onclick=()=>finish(false);async function board(){try{let s=await getDocs(query(collection(db,"leaderboard"),orderBy("score","desc"),orderBy("submittedAt","asc"),limit(10)));$("leaderboard").innerHTML=s.docs.map((d,i)=>'<div class="leader-row"><b>#'+(i+1)+' '+esc(d.data().displayName)+'</b><span>'+d.data().score+'/'+d.data().total+' · '+d.data().percentage+'%</span></div>').join("")||"No scores yet";}catch(e){$("leaderboard").textContent="Leaderboard unavailable";}}
+$("backHome").onclick=()=>{test=null;$("resultArea").classList.add("hidden");$("hero").classList.remove("hidden");$("tests").classList.remove("hidden");load();};load();board();

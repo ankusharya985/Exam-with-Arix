@@ -72,12 +72,11 @@
   });
 
   document.addEventListener("click", event => {
-    const target = event.target.closest("button, a, [role='button'], .option");
+    const target = event.target.closest("button, a, [role='button']");
     if (!target || target === toggle || target.disabled) return;
     if (!enabled) return;
     if (["submitTest","publish","createTest","addQuestion","secureAnswers","completeScience70"].includes(target.id)) play("submit");
     else if (target.id === "backHome" || target.classList.contains("start")) play("start");
-    else if (target.classList.contains("option")) play("select");
     else play("click");
   }, true);
 

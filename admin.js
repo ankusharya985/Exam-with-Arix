@@ -1,6 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, doc, setDoc, addDoc, serverTimestamp, getDocs, deleteDoc, query, where, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { bsebStarterBank } from "./bseb-starter-bank.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDNoI7WjO_slNNUv1vzvd1qBBJw9rooK-w",
@@ -138,4 +139,36 @@ $("importNoun")?.addEventListener("click", async () => {
   await loadAdminTests();
  } catch(e){status.textContent="Import stopped: "+e.message+" (check Existing tests for a draft).";}
  finally{btn.disabled=false;}
+});
+
+
+$("importBsebBank")?.addEventListener("click", async () => {
+ const btn=$("importBsebBank"), status=$("importBsebStatus");
+ if(!confirm("Import bilingual BSEB-pattern starter tests for all available subjects? Existing tests will not be changed.")) return;
+ btn.disabled=true; let made=0, qcount=0;
+ try {
+  for(const pack of bsebStarterBank) {
+   const existing=await getDocs(query(collection(db,"tests"),where("title","==","BSEB 2027 Pattern Practice – "+pack.subject)));
+   if(!existing.empty) continue;
+   const ref=await addDoc(collection(db,"tests"),{
+    title:"BSEB 2027 Pattern Practice – "+pack.subject,subject:pack.subject==="Mathematics (Alternative Code)"?"Mathematics":pack.subject,
+    duration:Math.max(5,pack.items.length*2),description:"Bilingual starter practice · original questions based on board-level concepts and pattern.",
+    published:false,totalQuestions:0,sourceNote:"Original practice questions; not copied from or endorsed by BSEB.",createdAt:serverTimestamp()
+   });
+   for(let i=0;i<pack.items.length;i++){
+    const [en,hi,a,b,c,d,correct,explanation]=pack.items[i];
+    const q=await addDoc(collection(db,"tests",ref.id,"questions"),{
+     question:en+"\n"+hi,options:{A:a,B:b,C:c,D:d},order:i+1
+    });
+    await setDoc(doc(db,"tests",ref.id,"answerKeys",q.id),{correct,explanation});
+    qcount++;
+   }
+   await setDoc(doc(db,"tests",ref.id),{totalQuestions:pack.items.length,published:true},{merge:true});
+   made++;
+   status.textContent="Published "+made+" subject tests · "+qcount+" questions…";
+  }
+  status.textContent="Import complete: "+made+" new subject tests and "+qcount+" questions published. Existing matching tests were skipped.";
+  await loadAdminTests();
+ } catch(e) { status.textContent="Import stopped: "+e.message+" · "+made+" tests published so far."; await loadAdminTests(); }
+ finally { btn.disabled=false; }
 });

@@ -18,7 +18,8 @@ const $ = id => document.getElementById(id);
 const pageParams = new URLSearchParams(location.search);
 const pageMode = location.pathname.endsWith("subject.html") ? "subject" : "home";
 const selectedStream = pageParams.get("stream") || "";
-const selectedCategory = pageParams.get("category") || "";\nconst selectedTopic = pageParams.get("topic") || "";
+const selectedCategory = pageParams.get("category") || "";
+const selectedTopic = pageParams.get("topic") || "";
 let user = null, signup = false, subject = pageMode === "subject" ? (pageParams.get("subject") || "All") : "All", tests = [], currentTest = null;
 let questions = [], answers = {}, secondsLeft = 0, timerId = null, autosaveId = null, busy = false, saveQueue = Promise.resolve();
 

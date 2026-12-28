@@ -22,7 +22,7 @@ const selectedCategory = pageParams.get("category") || "";
 const selectedTopic = pageParams.get("topic") || "";
 let user = null, signup = false, subject = pageMode === "subject" ? (pageParams.get("subject") || "All") : "All", tests = [], currentTest = null;
 let authCooldownUntil = 0, authCooldownTimer = null;
-let questions = [], answers = {}, secondsLeft = 0, timerId = null, autosaveId = null, busy = false, saveQueue = Promise.resolve();
+let questions = [], answers = {}, secondsLeft = 0, timerId = null, busy = false;
 
 function showMessage(id, message) {
   const node = $(id);
@@ -151,7 +151,10 @@ async function loadTests() {
   const grid = $("testGrid");
   showMessage("testCount", "Loading tests…");
   try {
-    const snapshot = await getDocs(query(collection(db, "tests"), where("published", "==", true), limit(500)));
+    const testQuery = pageMode === "subject" && subject !== "All"
+      ? query(collection(db, "tests"), where("published", "==", true), where("subject", "==", subject), limit(200))
+      : query(collection(db, "tests"), where("published", "==", true), limit(300));
+    const snapshot = await getDocs(testQuery);
     tests = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
     renderTests();
     if(pageMode==="subject") loadMyResults();
@@ -195,18 +198,7 @@ $("testGrid").addEventListener("click", async event => {
     questions = loadedQuestions;
     answers = {};
     secondsLeft = Math.max(1, Number(currentTest.duration) || 30) * 60;
-    const attemptRef = doc(db, "attempts", user.uid + "_" + currentTest.id);
-    const previous = await getDoc(attemptRef);
-    if (previous.exists() && previous.data().status === "in_progress") {
-      if (confirm("A saved attempt was found. Resume where you left off?")) {
-        answers = previous.data().answers || {};
-        secondsLeft = Math.max(1, Number(previous.data().secondsLeft) || (Number(currentTest.duration) || 30) * 60);
-      } else {
-        secondsLeft = (Number(currentTest.duration) || 30) * 60;
-      }
-    } else {
-      secondsLeft = (Number(currentTest.duration) || 30) * 60;
-    }
+    secondsLeft = (Number(currentTest.duration) || 30) * 60;
     $("testTitle").textContent = currentTest.title || "Practice test";
     $("testMeta").textContent = questions.length + " questions";
     $("questionList").innerHTML = questions.map((question, index) =>
@@ -217,17 +209,11 @@ $("testGrid").addEventListener("click", async event => {
         '"><span><b>' + key + '.</b> ' + escapeHtml(question.options?.[key]) + '</span></label>'
       ).join("") + '</div></article>'
     ).join("");
-    $("questionList").onchange = async change => {
+    $("questionList").onchange = change => {
       if (!change.target.matches('input[type="radio"]')) return;
       const index = Number(change.target.name.slice(1));
       answers[questions[index].id] = change.target.value;
-      showMessage("progress", Object.keys(answers).length + " / " + questions.length + " answered · Saving…");
-      try {
-        await saveDraft();
-        showMessage("progress", Object.keys(answers).length + " / " + questions.length + " answered · Saved");
-      } catch (error) {
-        showMessage("progress", "Save failed: " + error.message);
-      }
+      showMessage("progress", Object.keys(answers).length + " / " + questions.length + " answered");
     };
     questions.forEach((question, index) => {
       const selected = answers[question.id];
@@ -236,22 +222,18 @@ $("testGrid").addEventListener("click", async event => {
         if (radio) radio.checked = true;
       }
     });
-    showMessage("progress", Object.keys(answers).length + " / " + questions.length + " answered · Saved");
+    showMessage("progress", "0 / " + questions.length + " answered");
     $("hero").classList.add("hidden");
     $("tests").classList.add("hidden");
     $("resultArea").classList.add("hidden");
     $("testArea").classList.remove("hidden");
     clearInterval(timerId);
-    clearInterval(autosaveId);
     updateClock();
     timerId = setInterval(() => {
       secondsLeft = Math.max(0, secondsLeft - 1);
       updateClock();
       if (secondsLeft <= 0) finishTest(true);
     }, 1000);
-    autosaveId = setInterval(() => {
-      if (currentTest && user && !busy) saveDraft().catch(error => showMessage("progress", "Autosave failed: " + error.message));
-    }, 10000);
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (error) {
     alert("Could not start test: " + error.message);
@@ -272,16 +254,9 @@ async function finishTest(autoSubmit = false) {
   if (!autoSubmit && !confirm("Submit your test now?")) return;
   busy = true;
   clearInterval(timerId);
-  clearInterval(autosaveId);
   $("submitTest").disabled = true;
   try {
-    await saveQueue.catch(() => {});
     const attemptId = user.uid + "_" + currentTest.id;
-    await setDoc(doc(db, "attempts", attemptId), {
-      uid: user.uid, testId: currentTest.id, testTitle: currentTest.title || "Test",
-      displayName: user.displayName || user.email?.split("@")[0] || "Student",
-      status: "submitted", answers: { ...answers }, submittedAt: serverTimestamp()
-    }, { merge: true });
     const keySnapshot = await getDocs(collection(db, "tests", currentTest.id, "answerKeys"));
     const keyMap = Object.fromEntries(keySnapshot.docs.map(item => [item.id, item.data()]));
     questions = questions.map(question => ({ ...question, ...(keyMap[question.id] || {}) }));
@@ -300,6 +275,7 @@ async function finishTest(autoSubmit = false) {
       answers: { ...answers },
       secondsLeft,
       testId: currentTest.id,
+      subject: currentTest.subject || subject,
       testTitle: currentTest.title || "Test",
       displayName: user.displayName || user.email?.split("@")[0] || "Student",
       score: correct, total, percentage, correct, wrong, unanswered,
@@ -329,46 +305,6 @@ async function finishTest(autoSubmit = false) {
 }
 
 $("submitTest").addEventListener("click", () => finishTest(false));
-
-async function saveDraft() {
-  if (!currentTest || !user) return;
-  const ref = doc(db, "attempts", user.uid + "_" + currentTest.id);
-  const draft = {
-    uid: user.uid,
-    testId: currentTest.id,
-    testTitle: currentTest.title || "Test",
-    displayName: user.displayName || user.email?.split("@")[0] || "Student",
-    status: "in_progress",
-    answers: { ...answers },
-    secondsLeft,
-    savedAt: serverTimestamp()
-  };
-  saveQueue = saveQueue.catch(() => {}).then(() => setDoc(ref, draft, { merge: true }));
-  return saveQueue;
-}
-
-$("saveQuit").addEventListener("click", async () => {
-  if (!currentTest || busy) return;
-  busy = true;
-  $("saveQuit").disabled = true;
-  try {
-    await saveDraft();
-    clearInterval(timerId);
-    clearInterval(autosaveId);
-    currentTest = null;
-    $("testArea").classList.add("hidden");
-    $("hero").classList.remove("hidden");
-    $("tests").classList.remove("hidden");
-    showMessage("userStatus", "Your progress is saved. Sign in later and resume the test.");
-    await loadMyResults();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  } catch (error) {
-    alert("Progress could not be saved: " + error.message);
-  } finally {
-    busy = false;
-    $("saveQuit").disabled = false;
-  }
-});
 
 function explainQuestion(question, rightText) {
   const prompt = String(question.question || "").toLowerCase();
@@ -426,7 +362,6 @@ $("backHome").addEventListener("click", () => {
   currentTest = null;
   if(pageMode==="subject"){location.href="stream.html?stream="+encodeURIComponent(selectedStream);return;}
   clearInterval(timerId);
-  clearInterval(autosaveId);
   $("resultArea").classList.add("hidden");
   $("hero").classList.remove("hidden");
   $("tests").classList.remove("hidden");
@@ -442,14 +377,14 @@ async function loadMyResults() {
   if(pageMode==="home"){host.innerHTML="";return;}
   host.textContent = "Loading your results…";
   try {
-    const snap = await getDocs(query(collection(db, "attempts"), where("uid", "==", user.uid), limit(50)));
-    const rows = snap.docs.map(item => ({ id: item.id, ...item.data() }));
+    const snap = await getDocs(query(collection(db, "attempts"), where("uid", "==", user.uid), limit(30)));
+    const rows = snap.docs.map(item => ({ id: item.id, ...item.data() })).filter(row => row.status === "submitted");
     const subjectTestIds=new Set(tests.filter(t=>t.subject===subject).map(t=>t.id));
     const scopedRows=rows.filter(row=>subjectTestIds.has(row.testId));
     scopedRows.sort((a,b) => ((b.submittedAt?.seconds || b.savedAt?.seconds || 0) - (a.submittedAt?.seconds || a.savedAt?.seconds || 0)));
     host.innerHTML = scopedRows.map(row => {
-      const label = row.status === "submitted" ? "Completed · " + (row.score ?? 0) + "/" + (row.total ?? 0) + " · " + (row.percentage ?? 0) + "%" : "In progress · " + Object.keys(row.answers || {}).length + " answers saved";
-      const action = row.status === "submitted" ? "Review answers" : "Resume test";
+      const label = "Completed · " + (row.score ?? 0) + "/" + (row.total ?? 0) + " · " + (row.percentage ?? 0) + "%";
+      const action = "Review answers";
       return '<article class="question-card result-history-row"><div><b>' + escapeHtml(row.testTitle || "Practice test") + '</b><p class="muted">' + escapeHtml(label) + '</p></div><button class="btn btn-outline history-open" data-id="' + escapeHtml(row.testId) + '" data-status="' + escapeHtml(row.status || "") + '">' + action + '</button></article>';
     }).join("") || '<p class="muted">No attempts yet. Start a test to see your progress here.</p>';
   } catch (error) { host.textContent = "Could not load results: " + error.message; }
@@ -458,13 +393,6 @@ $("myResults")?.addEventListener("click", async event => {
   const button = event.target.closest(".history-open");
   if (!button || !user) return;
   const testId = button.dataset.id;
-  if (button.dataset.status !== "submitted") {
-    renderTests();
-    const start = $("testGrid").querySelector('.start[data-id="' + testId + '"]');
-    if (start) start.click();
-    else alert("This test is no longer listed. Ask the admin to republish it.");
-    return;
-  }
   button.disabled = true;
   try {
     const attemptSnap = await getDoc(doc(db, "attempts", user.uid + "_" + testId));
@@ -488,12 +416,6 @@ $("myResults")?.addEventListener("click", async event => {
     window.scrollTo({top:0,behavior:"smooth"});
   } catch(error) { alert("Could not open review: " + error.message); }
   finally { button.disabled = false; }
-});
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden" && currentTest && user && !busy) saveDraft().catch(() => {});
-});
-window.addEventListener("beforeunload", () => {
-  if (currentTest && user && !busy) saveDraft().catch(() => {});
 });
 loadTests();
 loadMyResults();

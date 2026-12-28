@@ -599,38 +599,48 @@ async function importVocational70(){
 
 async function importChemistryChapter1(){
  const status=$("chemistryChapter1Status");
- if(status)status.textContent="Checking Chemistry Chapter 1 bank…";
- const subject="Chemistry";
- const title="Chapter 1 — Solutions | Complete MCQ Practice";
+ if(status)status.textContent="Updating Chemistry Chapter 1 questions and explanations…";
+ const subject="Chemistry",title="Chapter 1 — Solutions | Complete MCQ Practice";
  try{
   const found=await getDocs(query(collection(db,"tests"),where("title","==",title)));
   let testRef,testId;
   if(found.empty){
    testRef=await addDoc(collection(db,"tests"),{
     title,subject,duration:Math.max(45,Math.ceil(chemistryChapter1Bank.length*0.8)),
-    description:"Class 12 Chemistry Chapter 1: Solutions. 150 bilingual original practice MCQs with clear, detailed Hinglish explanations, formulas, units, numericals and conceptual traps.",
-    published:false,totalQuestions:0,sourceNote:"Original BSEB-oriented practice questions based on Class 12 Solutions concepts; not an official BSEB question paper.",
+    description:"Class 12 Chemistry Chapter 1: Solutions. 150 bilingual practice MCQs with detailed simple Hindi explanations and English scientific terms.",
+    published:false,totalQuestions:0,sourceNote:"Original BSEB-oriented practice questions; not an official BSEB question paper.",
     chapter:"1",chapterName:"Solutions",createdAt:serverTimestamp()
    });
    testId=testRef.id;
   }else{testRef=found.docs[0].ref;testId=found.docs[0].id;}
   const snap=await getDocs(collection(db,"tests",testId,"questions"));
-  const clean=q=>String(q||"").trim().replace(/\s+/g," ").toLowerCase();
-  const seen=new Set(snap.docs.map(d=>clean(d.data().question)));
-  let order=snap.size,added=0;
-  for(const [en,hi,A,B,C,D,correct,explanation] of chemistryChapter1Bank){
-   const question=en+"\\n"+hi,key=clean(question);
-   if(seen.has(key))continue;
-   const q=await addDoc(collection(db,"tests",testId,"questions"),{question,options:{A,B,C,D},order:++order});
-   await setDoc(doc(db,"tests",testId,"answerKeys",q.id),{correct,explanation});
-   seen.add(key);added++;
+  const old=snap.docs.slice().sort((x,y)=>(Number(x.data().order)||0)-(Number(y.data().order)||0));
+  let added=0,updated=0;
+  for(let i=0;i<chemistryChapter1Bank.length;i++){
+   const [en,hi,A,B,C,D,correct,explanation]=chemistryChapter1Bank[i];
+   const data={question:en+"\\n"+hi,options:{A,B,C,D},order:i+1};
+   let qref;
+   if(old[i]){
+    qref=old[i].ref;
+    await setDoc(qref,data,{merge:true});
+    updated++;
+   }else{
+    qref=await addDoc(collection(db,"tests",testId,"questions"),data);
+    added++;
+   }
+   await setDoc(doc(db,"tests",testId,"answerKeys",qref.id),{correct,explanation});
   }
+  for(let i=chemistryChapter1Bank.length;i<old.length;i++){
+   await deleteDoc(old[i].ref);
+   await deleteDoc(doc(db,"tests",testId,"answerKeys",old[i].id));
+  }
+  const total=chemistryChapter1Bank.length;
   await setDoc(doc(db,"tests",testId),{
-   subject,title,published:true,totalQuestions:order,
-   duration:Math.max(45,Math.ceil(order*0.8)),
-   description:"Chapter 1 Solutions: bilingual original MCQs with detailed, easy Hinglish explanations, formulas, units and numericals."
+   subject,title,published:true,totalQuestions:total,
+   duration:Math.max(45,Math.ceil(total*0.8)),
+   description:"Chapter 1 Solutions: 150 bilingual original MCQs with detailed explanations in simple Devanagari Hindi; English scientific terms are shown in brackets."
   },{merge:true});
-  if(status)status.textContent="Published in Science → Chemistry: "+order+" questions total ("+added+" newly added).";
+  if(status)status.textContent="Updated and published: "+total+" questions ("+updated+" rewritten, "+added+" added).";
   await loadAdminTests();
  }catch(e){console.error("Chemistry Chapter 1 import failed:",e);if(status)status.textContent="UPLOAD FAILED: "+(e.code||"")+" "+e.message;}
 }

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><meta name="description" content="Arix Notes — chapter-wise text study library.">
+<title>Arix Notes | Digital Study Library</title>
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="./"><span class="brand-mark">A</span><span>ARIX <b>NOTES</b><small>Digital Study Library</small></span></a><button id="themeBtn" class="icon-btn" aria-label="Toggle theme">◐</button></header>
+<main>
+<section class="hero"><div class="eyebrow">YOUR STUDY SPACE</div><h1>Learn clearly.<br><em>Remember better.</em></h1><p>Chapter-wise notes arranged like a proper textbook. Read online, print, or save as PDF.</p><div class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="Search subjects, chapters or topics…" aria-label="Search notes"></div></section>
+<section class="section-head"><div><div class="eyebrow">LIBRARY</div><h2>Choose your stream</h2></div><span class="muted" id="resultCount">4 streams</span></section>
+<div class="stream-grid" id="streamGrid"></div>
+<section class="library-panel" id="libraryPanel" hidden><div class="section-head"><div><div class="eyebrow" id="streamEyebrow">STREAM</div><h2 id="streamTitle">Subjects</h2></div><button id="backBtn" class="text-btn">← All streams</button></div><div class="subject-grid" id="subjectGrid"></div></section>
+<section class="chapter-panel" id="chapterPanel" hidden><div class="section-head"><div><div class="eyebrow" id="subjectEyebrow">SUBJECT</div><h2 id="subjectTitle">Chapters</h2></div><button id="backSubjects" class="text-btn">← Subjects</button></div><div id="chapterList" class="chapter-list"></div></section>
+<section class="reader" id="reader" hidden><div class="reader-top"><button id="backChapters" class="text-btn">← Chapters</button><div class="reader-actions"><button id="printBtn" class="action-btn">Print / Save PDF</button></div></div><div class="book-layout"><aside class="toc"><div class="toc-title">ON THIS PAGE</div><nav id="tocLinks"></nav></aside><article class="book" id="book"><div class="book-meta" id="bookMeta"></div><h1 id="bookTitle"></h1><div class="book-intro" id="bookIntro"></div><div id="noteBody"></div><footer class="book-footer"><span>ARIX NOTES</span><span id="bookFooterTitle"></span></footer></article></div></section>
+<section class="empty-state" id="emptyState" hidden><div>⌕</div><h2>No matching notes</h2><p>Try another subject, chapter, or topic name.</p></section>
+</main>
+<footer class="site-footer"><span>ARIX NOTES</span><span>Simple learning. Structured notes.</span></footer>
+<script src="content.js?v=1"></script><script src="app.js?v=1"></script>
+</body></html>

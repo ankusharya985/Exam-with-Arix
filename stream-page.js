@@ -32,7 +32,7 @@ else{
   const names=[...core,...selected];
   const matches=names.filter(name=>name.toLowerCase().includes(term.trim().toLowerCase()));
   $("subjectCount").textContent=core.length+" stream subjects"+(selected.size===2?" + 2 languages":"");
-  $("streamSubjects").innerHTML=matches.map((name,i)=>'<a class="browse-card" href="subject.html?stream='+encodeURIComponent(stream)+'&subject='+encodeURIComponent(name)+'"><span class="browse-number">'+String(i+1).padStart(2,"0")+'</span><strong>'+name+'</strong><span class="browse-card-arrow">Chapter-wise MCQs →</span></a>').join("")||'<div class="empty-state"><h3>No subject found</h3><p>Try another subject name.</p></div>';
+  $("streamSubjects").innerHTML=matches.map((name,i)=>'<a class="browse-card" href="'+(name==="English"?"english.html?stream="+encodeURIComponent(stream):"subject.html?stream="+encodeURIComponent(stream)+"&subject="+encodeURIComponent(name))+'"><span class="browse-number">'+String(i+1).padStart(2,"0")+'</span><strong>'+name+'</strong><span class="browse-card-arrow">Chapter-wise MCQs →</span></a>').join("")||'<div class="empty-state"><h3>No subject found</h3><p>Try another subject name.</p></div>';
  }
  function updateModelLink(){
   $("modelLink").href="model.html?stream="+encodeURIComponent(stream)+"&languages="+encodeURIComponent([...selected].join("|"));

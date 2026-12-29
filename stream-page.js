@@ -25,6 +25,7 @@ else{
  function update(){
   $("languageCount").textContent=selected.size+" / 2 selected";
   $("saveLanguages").disabled=selected.size!==2;
+  renderCore();
  }
  function renderLanguages(){
   choices.innerHTML=LANGUAGES.map(name=>'<label class="browse-card language-choice"><input type="checkbox" data-language="'+name+'" '+(selected.has(name)?"checked":"")+'><strong>'+name+'</strong></label>').join("");
@@ -32,16 +33,21 @@ else{
  }
  function renderCore(){
   $("subjectCount").textContent=core.length+" subjects";
+  const unlocked=selected.size===2;
   const available=[...core,...selected];
- $("streamSubjects").innerHTML=available.map((name,i)=>'<a class="browse-card" href="subject.html?stream='+encodeURIComponent(stream)+'&subject='+encodeURIComponent(name)+'"><span class="browse-number">'+String(i+1).padStart(2,"0")+'</span><strong>'+escapeHtml(name)+'</strong><span class="browse-card-arrow">Open chapter-wise MCQs →</span></a>').join("");
+  $("streamSubjects").innerHTML=available.map((name,i)=>'<a class="browse-card '+(unlocked?'':'subject-locked')+'" '+(unlocked?'':'aria-disabled="true" tabindex="-1"')+' href="subject.html?stream='+encodeURIComponent(stream)+'&subject='+encodeURIComponent(name)+'"><span class="browse-number">'+String(i+1).padStart(2,"0")+'</span><strong>'+escapeHtml(name)+'</strong><span class="browse-card-arrow">'+(unlocked?'Open chapter-wise MCQs →':'Select 2 languages below to unlock →')+'</span></a>').join("");
  }
  function showCore(){
-  $("languageSetup").classList.add("hidden");
   $("coreSubjectSection").classList.remove("hidden");
   renderCore();
-  $("streamSubtitle").textContent="Your two language subjects are saved. Choose a subject to start practising.";
+  $("streamSubtitle").textContent="Choose your stream subjects first, then select exactly two language subjects below. Subjects unlock after confirmation.";
  }
  renderLanguages();
+ renderCore();
+ $("streamSubjects").addEventListener("click",e=>{
+  const link=e.target.closest("a.subject-locked");
+  if(link){e.preventDefault();$("languageStatus").textContent="Select and confirm exactly two language subjects first.";}
+ });
  choices.addEventListener("change",e=>{
   const input=e.target.closest("[data-language]");if(!input)return;
   if(input.checked&&selected.size>=2){input.checked=false;$("languageStatus").textContent="Exactly two languages are allowed.";return;}

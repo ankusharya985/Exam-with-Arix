@@ -737,11 +737,12 @@ $("auditModelBanks")?.addEventListener("click",async()=>{
    if(!found){report.push({subject:subjectName,count:0,state:"MISSING TEST"});continue;}
    const questionsSnap=await getDocs(collection(db,"tests",found.id,"questions"));
    const count=questionsSnap.size;
-   report.push({subject:subjectName,count,state:count>=70?"COMPLETE":"INCOMPLETE"});
+   const published=found.data().published===true;
+   report.push({subject:subjectName,count,published,state:count>=70?(published?"COMPLETE":"NOT PUBLISHED"):"INCOMPLETE"});
   }
-  const complete=report.filter(x=>x.count>=70).length;
+  const complete=report.filter(x=>x.state==="COMPLETE").length;
   const missing=report.filter(x=>x.count<70);
-  status.textContent="Audit complete: "+complete+"/33 subjects have at least 70 questions.\n"+missing.length+" subject sets need attention.\n\n"+report.map(x=>(x.count>=70?"✓ ":"• ")+x.subject+": "+x.count+"/70 — "+x.state).join("\n");
+  status.textContent="Audit complete: "+complete+"/33 subjects have at least 70 questions.\n"+missing.length+" subject sets need attention.\n\n"+report.map(x=>(x.state==="COMPLETE"?"✓ ":"• ")+x.subject+": "+x.count+"/70 — "+x.state).join("\n");
  }catch(e){status.textContent="Audit failed: "+e.message;}
  finally{button.disabled=false;}
 });

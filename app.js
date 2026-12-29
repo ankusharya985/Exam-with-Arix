@@ -20,6 +20,7 @@ const pageMode = location.pathname.endsWith("subject.html") ? "subject" : "home"
 const selectedStream = pageParams.get("stream") || "";
 const selectedCategory = pageParams.get("category") || "";
 const selectedTopic = pageParams.get("topic") || "";
+const selectedTestId = pageParams.get("testId") || "";
 let user = null, signup = false, subject = pageMode === "subject" ? (pageParams.get("subject") || "All") : "All", tests = [], currentTest = null;
 let authCooldownUntil = 0, authCooldownTimer = null;
 let questions = [], answers = {}, secondsLeft = 0, timerId = null, busy = false;
@@ -139,8 +140,8 @@ if(pageMode==="subject"){
  $("subjectFilters").classList.add("hidden");
  const heading=document.querySelector("#tests h2");
  const subtitle=document.querySelector("#tests .section-subtitle");
- if(heading)heading.textContent=selectedTopic || (subject+(selectedCategory ? " — "+selectedCategory : " Practice Tests"));
- if(subtitle)subtitle.textContent=selectedTopic ? "Choose an MCQ practice test for this topic." : (selectedCategory ? "Choose a "+selectedCategory+" practice test." : "Choose a "+subject+" test and start practising.");
+ if(heading)heading.textContent=selectedTestId ? subject+" — 70-MCQ Model Test" : (selectedTopic || (subject+(selectedCategory ? " — "+selectedCategory : " Practice Tests")));
+ if(subtitle)subtitle.textContent=selectedTestId ? "Complete the separate 70-question model practice set." : (selectedTopic ? "Choose an MCQ practice test for this topic." : (selectedCategory ? "Choose a "+selectedCategory+" practice test." : "Choose a chapter-wise "+subject+" practice test."));
  const nav=document.querySelector(".top-actions");
  if(nav)nav.insertAdjacentHTML("afterbegin",'<a class="nav-link" href="'+(subject==="English" ? "english.html?stream="+encodeURIComponent(selectedStream) : "stream.html?stream="+encodeURIComponent(selectedStream))+'">← Back</a>');
  document.title=(selectedTopic ? selectedTopic+" — " : "")+(selectedCategory ? selectedCategory+" — " : "")+subject+" Practice — Exam with Arix";
@@ -167,10 +168,13 @@ async function loadTests() {
 
 function renderTests() {
   const allowed = subjectsForStream(selectedStream);
-  const subjectTests = tests.filter(item => allowed.includes(item.subject) && (subject === "All" || item.subject === subject) && (!selectedCategory || [item.category,item.section,item.sectionName].some(value => String(value || "").toLowerCase() === selectedCategory.toLowerCase())));
+  const isModelTest = item => /BSEB 2027 Pattern Practice|Model Paper|Model Set/i.test(String(item.title || ""));
+  let subjectTests = tests.filter(item => allowed.includes(item.subject) && (subject === "All" || item.subject === subject) && (!selectedCategory || [item.category,item.section,item.sectionName].some(value => String(value || "").toLowerCase() === selectedCategory.toLowerCase())));
+  if(selectedTestId) subjectTests = subjectTests.filter(item => item.id === selectedTestId);
+  else subjectTests = subjectTests.filter(item => !isModelTest(item));
   const topicTests = selectedTopic ? subjectTests.filter(item => [item.topic,item.topicName,item.grammarTopic,item.chapterName,item.chapter].some(value => String(value || "").toLowerCase() === selectedTopic.toLowerCase())) : subjectTests;
   // Older published tests may not have chapter/topic metadata. Never hide those existing MCQs just because a topic filter has no tagged matches.
-  const visible = selectedTopic && topicTests.length ? topicTests : subjectTests;
+  const visible = selectedTestId ? subjectTests : (selectedTopic && topicTests.length ? topicTests : subjectTests);
   showMessage("testCount", visible.length + (visible.length === 1 ? " test" : " tests") + (selectedTopic && !topicTests.length && subjectTests.length ? " · showing subject tests until topic-specific tests are added" : ""));
   $("testGrid").innerHTML = visible.map(item =>
     '<article class="test-card"><span class="tag">' + escapeHtml(item.subject) +

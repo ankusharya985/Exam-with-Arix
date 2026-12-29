@@ -112,11 +112,9 @@ $("authForm").addEventListener("submit", async event => {
 onAuthStateChanged(auth, signedInUser => {
   user = signedInUser;
   const profilePanel=$("studentDashboardDetails");
-  if(profilePanel) profilePanel.classList.toggle("hidden",!user);
-  if(user){
-    if($("studentDashboardName")) $("studentDashboardName").textContent=user.displayName||"Student";
-    if($("studentDashboardEmail")) $("studentDashboardEmail").textContent=user.email||"";
-  }
+  if(profilePanel) profilePanel.classList.remove("hidden");
+  if($("studentDashboardName")) $("studentDashboardName").textContent=user?.displayName||"Guest student";
+  if($("studentDashboardEmail")) $("studentDashboardEmail").textContent=user?.email||"Sign in to connect your student account.";
   $("loginButton").textContent = user ? "Sign out" : "Sign in";
   $("createAccountButton").hidden = !!user;
   showMessage("userStatus", user

@@ -22,7 +22,7 @@ if (subjectName && subjectName !== "English" && allSubjects.includes(subjectName
   const safe = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const back = "stream.html?stream=" + encodeURIComponent(streamName);
   section.innerHTML = '<div class="section-heading"><div><div class="eyebrow">BSEB CLASS 12 · CHAPTER-WISE LIBRARY</div><h2>' + safe(subjectName) + ' — ' + (data ? safe(data.label) : 'अध्याय एवं टॉपिक्स') + '</h2><p class="section-subtitle">किसी अध्याय/टॉपिक को चुनकर उसी के practice tests देखें।</p></div><span class="count-pill">' + (data ? data.items.length + " topics" : "Index being verified") + '</span></div>' +
-    (data ? '<div class="syllabus-grid">' + data.items.map((item,index) => '<a class="syllabus-card" href="subject.html?stream=' + encodeURIComponent(streamName) + '&subject=' + encodeURIComponent(subjectName) + '&topic=' + encodeURIComponent(item) + '"><span class="syllabus-number">' + String(index+1).padStart(2,"0") + '</span><strong>' + safe(item) + '</strong><span class="syllabus-open">Open topic →</span></a>').join("") + '</div><p class="syllabus-note">' + safe(data.note) + '</p>' : '');
+    (data ? '<div class="syllabus-grid">' + data.items.map((item,index) => '<a class="syllabus-card" href="subject.html?stream=' + encodeURIComponent(streamName) + '&subject=' + encodeURIComponent(subjectName) + '&topic=' + encodeURIComponent(item) + '"><span class="syllabus-number">' + String(index+1).padStart(2,"0") + '</span><strong>' + safe(item) + '</strong><span class="syllabus-open">Open topic →</span></a>').join("") + '</div>' : '');
   const tests = document.getElementById("tests");
   if (tests) tests.parentNode.insertBefore(section, tests);
 }

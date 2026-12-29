@@ -7,6 +7,7 @@ const paperSearch=document.getElementById("modelPaperSearch");
 const paperFilters=document.getElementById("modelPaperFilters");
 const modelParams=new URLSearchParams(location.search);
 const modelStream=modelParams.get("stream")||"";
+const COMMON_PAPERS=["English","Hindi","Urdu","Maithili","Sanskrit","Prakrit","Magahi","Bhojpuri","Arabic","Persian","Pali","Bangla"];
 const languageParam=modelParams.get("languages")||"";
 const savedLanguages=(()=>{try{return JSON.parse(localStorage.getItem("arix-language-subjects-"+modelStream.toLowerCase())||"[]")}catch{return []}})();
 const selectedLanguages=(languageParam?languageParam.split("|"):savedLanguages).filter(x=>COMMON_PAPERS.includes(x)).slice(0,2);

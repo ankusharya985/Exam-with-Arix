@@ -143,3 +143,13 @@ footer{color:#78849a}
 .subject-search-label{display:block;margin:18px 0 7px;color:var(--muted);font-size:11px;font-weight:750;letter-spacing:.04em}
 .subject-search{width:100%;max-width:460px;padding:14px 16px;border:1px solid #dfe6f2;border-radius:13px;background:rgba(255,255,255,.9);color:var(--ink);font:inherit;font-size:13px;box-shadow:0 5px 18px rgba(23,39,77,.035)}
 .subject-search:focus{outline:0;border-color:#879aff;box-shadow:0 0 0 4px rgba(75,99,246,.11)}
+
+
+/* Student dashboard language selection */
+.language-choice{display:flex!important;align-items:center;justify-content:flex-start;gap:12px;cursor:pointer;min-height:58px}
+.language-choice input{width:18px;height:18px;accent-color:var(--blue);flex:0 0 auto}
+.language-choice strong{font-size:14px}
+#languageSetup .btn{margin-top:14px}
+#languageStatus{white-space:pre-wrap}
+#modelLink.disabled{opacity:.55;pointer-events:none}
+.student-profile .question-card{padding:18px}

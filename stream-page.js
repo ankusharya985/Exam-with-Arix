@@ -46,7 +46,7 @@ else{
   if(!input)return;
   if(input.checked){if(selected.size>=2){input.checked=false;$("languageStatus").textContent="You can select only two languages.";return;}selected.add(input.dataset.language);}
   else selected.delete(input.dataset.language);
-  $("languageCount").textContent=selected.size+" / 2 selected";$("saveLanguages").disabled=selected.size!==2;
+  $("languageCount").textContent=selected.size+" / 2 selected";$("saveLanguages").disabled=selected.size!==2;updateModelLink();renderSubjects($("subjectSearch").value);
  });
  $("saveLanguages").addEventListener("click",()=>{
   if(selected.size!==2)return;

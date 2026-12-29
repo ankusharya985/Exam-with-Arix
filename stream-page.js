@@ -32,7 +32,8 @@ else{
  }
  function renderCore(){
   $("subjectCount").textContent=core.length+" subjects";
-  $("streamSubjects").innerHTML=core.map((name,i)=>'<a class="browse-card" href="subject.html?stream='+encodeURIComponent(stream)+'&subject='+encodeURIComponent(name)+'"><span class="browse-number">'+String(i+1).padStart(2,"0")+'</span><strong>'+escapeHtml(name)+'</strong><span class="browse-card-arrow">Open chapter-wise MCQs →</span></a>').join("");
+  const available=[...core,...selected];
+ $("streamSubjects").innerHTML=available.map((name,i)=>'<a class="browse-card" href="subject.html?stream='+encodeURIComponent(stream)+'&subject='+encodeURIComponent(name)+'"><span class="browse-number">'+String(i+1).padStart(2,"0")+'</span><strong>'+escapeHtml(name)+'</strong><span class="browse-card-arrow">Open chapter-wise MCQs →</span></a>').join("");
  }
  function showCore(){
   $("languageSetup").classList.add("hidden");

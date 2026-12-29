@@ -717,3 +717,31 @@ $("importChemistryChapter1")?.addEventListener("click", async()=>{
  const b=$("importChemistryChapter1"); if(b)b.disabled=true;
  try{await importChemistryChapter1();}finally{if(b)b.disabled=false;}
 });
+
+
+const MODEL_BANK_AUDIT_SUBJECTS=["English","Hindi","Urdu","Maithili","Sanskrit","Prakrit","Magahi","Bhojpuri","Arabic","Persian","Pali","Bangla","Physics","Chemistry","Biology","Agriculture","Mathematics","Computer Science","Multimedia & Web Technology","Business Studies","Entrepreneurship","Economics","Accountancy","Yoga & Physical Education","Music","Home Science","Philosophy","History","Political Science","Geography","Psychology","Sociology","Mathematics (Alternative Code)"];
+$("auditModelBanks")?.addEventListener("click",async()=>{
+ const button=$("auditModelBanks"),status=$("modelBankAuditStatus");
+ button.disabled=true;status.textContent="Checking 33 subject sets and their question counts…";
+ try{
+  const all=await getDocs(collection(db,"tests"));
+  const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const report=[];
+  for(const subjectName of MODEL_BANK_AUDIT_SUBJECTS){
+   const expectedTitle="BSEB 2027 Pattern Practice – "+subjectName;
+   let found=all.docs.find(d=>d.data().title===expectedTitle);
+   if(!found){
+    const base=subjectName==="Mathematics (Alternative Code)"?"Mathematics":subjectName;
+    found=all.docs.find(d=>norm(d.data().subject)===norm(base)&&norm(d.data().title).includes("bseb2027patternpractice")&&(subjectName!=="Mathematics (Alternative Code)"||norm(d.data().title).includes("alternativecode")));
+   }
+   if(!found){report.push({subject:subjectName,count:0,state:"MISSING TEST"});continue;}
+   const questionsSnap=await getDocs(collection(db,"tests",found.id,"questions"));
+   const count=questionsSnap.size;
+   report.push({subject:subjectName,count,state:count>=70?"COMPLETE":"INCOMPLETE"});
+  }
+  const complete=report.filter(x=>x.count>=70).length;
+  const missing=report.filter(x=>x.count<70);
+  status.textContent="Audit complete: "+complete+"/33 subjects have at least 70 questions.\n"+missing.length+" subject sets need attention.\n\n"+report.map(x=>(x.count>=70?"✓ ":"• ")+x.subject+": "+x.count+"/70 — "+x.state).join("\n");
+ }catch(e){status.textContent="Audit failed: "+e.message;}
+ finally{button.disabled=false;}
+});

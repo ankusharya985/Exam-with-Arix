@@ -53,7 +53,7 @@ else{
   const list=[...selected];localStorage.setItem(languageKey,JSON.stringify(list));
   $("languageStatus").textContent="Saved: "+list.join(" and ");
   $("studentLanguageStatus").textContent="Selected languages: "+list.join(" and ");
-  $("languageSetup").classList.add("hidden");renderSubjects($("subjectSearch").value);updateModelLink();
+  renderSubjects($("subjectSearch").value);updateModelLink();
  });
  $("subjectSearch")?.addEventListener("input",event=>renderSubjects(event.target.value));
  if(selected.size===2)$("languageSetup").classList.remove("hidden");
